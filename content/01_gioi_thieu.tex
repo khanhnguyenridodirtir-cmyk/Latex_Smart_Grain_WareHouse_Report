@@ -1,4 +1,5 @@
 \chapter{GIỚI THIỆU}
+\label{chap:gioi-thieu}
 
 \writeguide[Mục tiêu Chương 1 (Độ dài khuyến nghị: 3--5 trang)]{
 Chương này trả lời 3 câu hỏi cốt lõi: \textbf{Vấn đề là gì? Tại sao cần giải quyết? Hệ thống của nhóm làm được những gì?} \\
@@ -6,22 +7,28 @@ Chương này trả lời 3 câu hỏi cốt lõi: \textbf{Vấn đề là gì? 
 }
 
 \section{Phát biểu vấn đề}
-\writeguide{
-\begin{itemize}[leftmargin=*,nosep]
-    \item Nêu thực trạng thất thoát lương thực (lúa gạo, ngô, hạt khô) trong quá trình lưu kho do ẩm mốc, tự phát nhiệt khối hạt (hot-spot) và thông gió không hợp lý (có số liệu trích dẫn \texttt{[1]}, \texttt{[2]}).
-    \item Chỉ ra nhược điểm của cách kiểm tra thủ công hoặc chỉ dùng 1 cảm biến không khí: nhiệt độ bề mặt/không khí không phản ánh đúng nhiệt độ sâu bên trong khối lương thực; khi mất Internet ở vùng nông thôn/kho xa, hệ thống thuần cloud không phản ứng kịp.
-    \item Dẫn dắt tới nhu cầu một hệ thống \textbf{Smart Warehouse} giám sát đa điểm (trong kho, khối lương thực, ngoài kho) kết hợp xử lý tại biên (Edge AI) và đồng bộ tập trung lên CoreIOT.
-\end{itemize}
-}
-\todo{Viết nội dung Mục 1.1}
+\label{sec:phat-bieu-van-e}
+Trong nông nghiệp và chuỗi cung ứng lương thực, nhu cầu bảo quản dài ngày các loại hạt rời như lúa, thóc, ngô và lúa mì ngày càng lớn nhằm đảm bảo chất lượng và hạn chế thất thoát sau thu hoạch. Theo báo cáo tổng hợp của Ngân hàng Thế giới (World Bank) dựa trên hệ thống APHLIS, tổn thất vật lý đối với ngũ cốc trước khâu chế biến thường dao động ở mức \textbf{10\%--20\%}, chủ yếu do điều kiện lưu trữ chưa đạt chuẩn và kiểm soát độ ẩm kém khiến hạt bị hư hỏng bởi nấm mốc, vi sinh vật, côn trùng cũng như nguy cơ nhiễm độc tố nấm mốc (\textit{mycotoxins}) \cite{morgan2011missing}. Đối với mô hình kho \textbf{silo} chứa khối lượng hạt lớn và kín, dù kết cấu silo giúp ngăn côn trùng và nấm mốc xâm nhập từ bên ngoài, hiệu quả bảo quản dài ngày vẫn phụ thuộc rất lớn vào việc theo dõi và kiểm soát môi trường bên trong để tránh hiện tượng tự phát nhiệt cục bộ (\textit{hot-spot}) hoặc tích tụ ẩm \cite{morgan2011missing}.
 
+Tuy nhiên, việc vận hành và giám sát kho silo theo cách thủ công hoặc bằng các hệ thống đơn lẻ truyền thống thường gặp các hạn chế sau:
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{Phụ thuộc vào nhân lực trực 24/7:} Nhân viên coi kho phải theo dõi màn hình và kiểm tra định kỳ liên tục, gây tốn kém chi phí vận hành và dễ xảy ra sai sót hoặc bỏ sót cảnh báo vào ban đêm.
+    \item \textbf{Khó phát hiện sớm rủi ro bên trong khối hạt:} Nếu chỉ đo nhiệt độ không khí bề mặt, người quản lý khó nhận biết tình trạng tăng nhiệt sâu bên trong khối lương thực; đồng thời việc bật quạt thông gió không xét đến độ ẩm môi trường bên ngoài có thể gây phản tác dụng.
+    \item \textbf{Phản ứng chậm và khó mở rộng nhiều kho:} Khi nhiều khu vực hoặc nhiều silo cùng xuất hiện trạng thái bất thường (quá nhiệt, độ ẩm cao), việc xử lý thủ công đòi hỏi kinh nghiệm chuyên môn và khó đáp ứng kịp thời.
+    \item \textbf{Thiếu công cụ đánh giá rủi ro để lập kế hoạch cung ứng:} Chủ kho cần nắm được mức độ an toàn và nguy cơ hư hỏng của lô hạt để ước lượng thời gian lưu kho, từ đó chủ động chi phí bảo quản và kế hoạch xuất kho phù hợp.
+    \item \textbf{Phụ thuộc kết nối Internet:} Các kho silo thường đặt ở khu vực xa trung tâm có hạ tầng mạng không ổn định; nếu hệ thống chỉ xử lý trên cloud thì khi mất mạng sẽ không thể cảnh báo hay điều khiển thông gió tại chỗ.
+\end{itemize}
+
+Từ các bất cập trên, đề tài tập trung xây dựng hệ thống \textbf{Smart Warehouse} áp dụng cho mô hình kho silo hạt rời, kết hợp thu thập đa điểm (không khí trong kho, khối lương thực và môi trường ngoài kho), xử lý thông minh tại biên (\textit{Edge AI}) kèm lưu đệm khi mất mạng trên \texttt{PC\_GateWay}, và đồng bộ giám sát -- điều khiển từ xa trên nền tảng CoreIOT.
 \section{Các giải pháp liên quan}
+\label{sec:cac-giai-phap-lien-quan}
 \writeguide{
 Khảo sát 2--4 giải pháp/nghiên cứu tương tự (hệ thống giám sát kho truyền thống, giải pháp Wi-Fi trực tiếp lên cloud, giải pháp IoT nông nghiệp thương mại). Tổng hợp thành bảng so sánh (Tiêu chí: Kiến trúc kết nối, Xử lý mất mạng, Đo nhiệt độ khối hạt vs không khí, Edge AI, Chi phí) để làm nổi bật khoảng trống mà nhóm giải quyết.
 }
 \todo{Viết nội dung Mục 1.2 và bảng so sánh}
 
 \section{Mục tiêu đề tài}
+\label{sec:muc-tieu-e-tai}
 \writeguide{
 Nêu mục tiêu tổng quát và các mục tiêu cụ thể, \textbf{đo lường được} (để kiểm chứng lại ở Chương 4):
 \begin{itemize}[leftmargin=*,nosep]
@@ -33,6 +40,7 @@ Nêu mục tiêu tổng quát và các mục tiêu cụ thể, \textbf{đo lư�
 \todo{Viết nội dung Mục 1.3}
 
 \section{Đề xuất tính năng hệ thống}
+\label{sec:e-xuat-tinh-nang-he-thong}
 \writeguide{
 Đây là phần quan trọng nhất của Chương 1. Liệt kê toàn bộ tính năng với mã định danh \texttt{F01}, \texttt{F02}... rõ ràng, cụ thể, kiểm chứng được để tham chiếu xuyên suốt Chương 2, 3, 4, 5.
 }
@@ -42,6 +50,7 @@ Nêu mục tiêu tổng quát và các mục tiêu cụ thể, \textbf{đo lư�
 \small
 \renewcommand{\arraystretch}{1.25}
 \caption{Danh sách tính năng đề xuất của hệ thống Smart Warehouse}
+\label{tab:danh-sach-tinh-nang-e-xuat-cua-he-thong-smart-warehouse}
 \begin{tabularx}{\textwidth}{|C{0.9cm}|L|P{3.0cm}|C{1.8cm}|}
 \hline
 \textbf{Mã} & \textbf{Mô tả tính năng} & \textbf{Thành phần} & \textbf{Ưu tiên} \\
@@ -68,6 +77,7 @@ F09 & Cập nhật firmware từ xa (OTA) từ CoreIOT qua PC Gateway xuống ES
 \end{table}
 
 \section{Phạm vi và giới hạn}
+\label{sec:pham-vi-va-gioi-han}
 \writeguide{
 Nêu rõ phạm vi demo (theo \texttt{Readme.md}):
 \begin{itemize}[leftmargin=*,nosep]
@@ -78,4 +88,5 @@ Nêu rõ phạm vi demo (theo \texttt{Readme.md}):
 \todo{Viết nội dung Mục 1.5}
 
 \section{Cấu trúc báo cáo}
+\label{sec:cau-truc-bao-cao}
 \todo{Tóm tắt ngắn gọn nội dung từ Chương 2 đến Chương 6 trong 1 đoạn văn.}

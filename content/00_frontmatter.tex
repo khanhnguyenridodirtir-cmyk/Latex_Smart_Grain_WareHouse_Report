@@ -8,15 +8,39 @@
 \hline
 \textbf{Hạng mục} & \textbf{Đường dẫn / Thông tin} \\
 \hline
-Kho mã nguồn GitHub & \url{https://github.com/...} \todo{Điền link repo GitHub của nhóm} \\
+Tên file nộp & \texttt{CO3037\_2411516\_2411250\_2411160\_Report.pdf} \\
 \hline
-Video demo & \url{https://...} \todo{Điền link video demo 5--10 phút} \\
+Kho mã nguồn GitHub & \url{https://github.com/khanhnguyenridodirtir-cmyk/Smart_WareHouse}  \\
+\hline
+Video demo & \url{https://drive.google.com/file/d/1DAht1m_qdvn3HNc_50HJd1g5e5gIVlsI/view?usp=drive_link} \\
 \hline
 Dashboard CoreIOT (public link) & \url{https://app.coreiot.io/dashboard/03a9d3c0-ee28-11f1-90b5-699494b7f88b?publicId=7dc80db0-f126-11f1-8f3c-9d5fb269b645} \\
 \hline
-Ngày nộp & \todo{14/12/2026} \\
+Ngày nộp & 20/12/2026 \\
 \hline
 \end{tabularx}
+	\label{tab:untitled-2}
+\end{table}
+
+\vspace{0.4cm}
+\noindent{\large\textbf{\color{hcmutblue}Danh sách thành viên thực hiện}}
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{|C{0.8cm}|L|C{1.6cm}|P{5.6cm}|P{3.0cm}|}
+\hline
+\textbf{STT} & \textbf{Họ và tên} & \textbf{MSSV} & \textbf{Email} & \textbf{Phụ trách chính} \\
+\hline
+1 & Nguyễn Duy Khánh & 2411516 & {\footnotesize khanh.nguyenridodirtir@hcmut.edu.vn} & PC\_GateWay \& Cloud Gateway \\
+\hline
+2 & Phan Quốc Huy & 2411250 & {\footnotesize huy.phan2411250@hcmut.edu.vn} & Phần cứng, Node \& ESP-NOW \\
+\hline
+3 & Trương Đình Huấn & 2411160 & {\footnotesize huan.truongktmtk24@hcmut.edu.vn} & CoreIOT, Dashboard \& Mô hình \\
+\hline
+\end{tabularx}
+	\label{tab:untitled}
 \end{table}
 
 % ==============================================================================
@@ -30,7 +54,7 @@ Ngày nộp & \todo{14/12/2026} \\
 {\small
 \renewcommand{\arraystretch}{1.2}
 \begin{xltabular}{\textwidth}{|C{0.9cm}|L|C{0.9cm}|C{1.6cm}|C{1.4cm}|P{2.5cm}|}
-\caption{Bảng A. Tự đánh giá các yếu tố công nghệ (tối đa 8 điểm)} \\
+\caption{Bảng A. Tự đánh giá các yếu tố công nghệ (tối đa 8 điểm)}\label{tab:bang-a-tu-anh-gia-cac-yeu-to-cong-nghe-toi-a-8-iem} \\
 \hline
 \textbf{Mã} & \textbf{Yếu tố công nghệ} & \textbf{Điểm} & \textbf{Hiện thực} & \textbf{Mục BC} & \textbf{Minh chứng} \\
 \hline
@@ -41,24 +65,24 @@ Ngày nộp & \todo{14/12/2026} \\
 \endhead
 \multicolumn{6}{|l|}{\textbf{Nhóm 1 -- Cảm biến}} \\ \hline
 T01 & Cảm biến sử dụng giao tiếp I2C trên Tasmota & 0.5 & Không & -- & -- \\ \hline
-T02 & Cảm biến sử dụng giao tiếp Modbus RS485 & 1.0 & Không & -- & -- \\ \hline
+T02 & Cảm biến sử dụng giao tiếp Modbus RS485 & 1.0 & Có & -- & \href{https://drive.google.com/drive/folders/1NrclvpQ7r45CzNk_EwMMH8NaY_Bomv-P?usp=drive_link}{Minh chứng T02} \\ \hline
 T03 & Cảm biến sử dụng kết nối BLE với thiết bị khác & 1.5 & Không & -- & -- \\ \hline
 \multicolumn{6}{|l|}{\textbf{Nhóm 2 -- Trí tuệ nhân tạo trên thiết bị (TinyML)}} \\ \hline
 T04 & Thông tin được nội suy từ AI (TinyML chạy trên thiết bị) & 1.0 & Không & -- & -- \\ \hline
 T05 & Công cụ thu thập dữ liệu, huấn luyện và export ra model TinyML & 1.0 & Không & -- & -- \\ \hline
 \multicolumn{6}{|l|}{\textbf{Nhóm 3 -- Giao tiếp và giao diện cục bộ}} \\ \hline
-T06 & Giao tiếp không dây sử dụng ESP-NOW & 1.5 & \todo{Có} & Mục 3.3 & \todo{Video / Log} \\ \hline
-T07 & Webserver trên thiết bị (tự hiện thực -- hiển thị, điều khiển local) & 1.0 & \todo{Có/Không} & Mục 3.2.4 & \todo{...} \\ \hline
+T06 & Giao tiếp không dây sử dụng ESP-NOW & 1.5 & Có & Mục 3.3 & \href{https://drive.google.com/drive/folders/1mAQMznHTVTzvyqvrTcE_v-agXS2aIQV7?usp=drive_link}{Minh chứng T06} \\ \hline
+T07 & Webserver trên thiết bị (tự hiện thực -- hiển thị, điều khiển local) & 1.0 & Không & --- & --- \\ \hline
 \multicolumn{6}{|l|}{\textbf{Nhóm 4 -- IoT Gateway cục bộ}} \\ \hline
-T08 & IoT Gateway hiện thực trên PC: tổng hợp dữ liệu, gửi lên CoreIOT, nhận lệnh và phân phối & 1.0 & \todo{Có} & Mục 3.4 & \todo{Video / Code} \\ \hline
-T09 & Chức năng AI chạy trên IoT Gateway local để phân tích, phát hiện và gửi kết quả lên server & 1.0 & \todo{Có} & Mục 3.5 & \todo{Video / Log} \\ \hline
-T10 & Giao diện giám sát -- điều khiển trên IoT Gateway local & 1.0 & \todo{Có} & Mục 3.4 & \todo{Ảnh UI / Video} \\ \hline
+T08 & IoT Gateway hiện thực trên PC: tổng hợp dữ liệu, gửi lên CoreIOT, nhận lệnh và phân phối & 1.0 & Có & Mục 3.4 & \href{https://drive.google.com/drive/folders/1rT0u23lVZPW4LATi9Y2wx4B1c_uwTCzb?usp=drive_link}{Minh chứng T08}\\ \hline
+T09 & Chức năng AI chạy trên IoT Gateway local để phân tích, phát hiện và gửi kết quả lên server & 1.0 & Có & Mục 3.5 & \href{https://drive.google.com/drive/folders/1BnZRWBlXIl6kRzdDrd5MMwsWHJz8tS_4?usp=drive_link}{Minh chứng T09} \\ \hline
+T10 & Giao diện giám sát -- điều khiển trên IoT Gateway local & 1.0 & Có & Mục 3.4 & \href{https://drive.google.com/drive/folders/120A5YQeK88DhxmAXukUQNtHIgS4Lc3s0?usp=drive_link}{Minh chứng T10} \\ \hline
 \multicolumn{6}{|l|}{\textbf{Nhóm 5 -- Nền tảng CoreIOT}} \\ \hline
-T11 & Sử dụng template để phát triển ứng dụng, thiết kế dashboard, giám sát và điều khiển từ xa & 1.0 & \todo{Có} & Mục 3.6.1 & \todo{Ảnh Dashboard} \\ \hline
-T12 & Sử dụng RuleChain để phát triển tính năng thông minh & 1.0 & \todo{Có} & Mục 3.6.2 & \todo{Ảnh RuleChain} \\ \hline
-T13 & Gửi cảnh báo bằng notification khi dữ liệu vượt ngưỡng & 0.5 & \todo{Có} & Mục 3.6.2 & \todo{Ảnh Notification} \\ \hline
-T14 & Cập nhật firmware OTA cho thiết bị & 2.0 & \todo{Có} & Mục 3.6.3 & \todo{Video / Log OTA} \\ \hline
-T15 & IoT Gateway trên CoreIOT đồng bộ với IoT Gateway local & 2.0 & \todo{Có} & Mục 3.4, 3.6 & \todo{Ảnh / Log} \\ \hline
+T11 & Sử dụng template để phát triển ứng dụng, thiết kế dashboard, giám sát và điều khiển từ xa & 1.0 & Có & Mục 3.6.1 & \href{https://drive.google.com/drive/folders/1DDjQOB_eFFI2ibM_-Sy_sjMUTE9JZJVQ?usp=drive_link}{Minh chứng T11} \\ \hline
+T12 & Sử dụng RuleChain để phát triển tính năng thông minh & 1.0 & Có & Mục 3.6.2 & \href{https://drive.google.com/drive/folders/1GfGd4domXNJXmmB3GImKvFwko90kMyrY?usp=drive_link}{Minh chứng T12} \\ \hline
+T13 & Gửi cảnh báo bằng notification khi dữ liệu vượt ngưỡng & 0.5 & Có & Mục 3.6.2 & \href{https://drive.google.com/drive/folders/1GfGd4domXNJXmmB3GImKvFwko90kMyrY?usp=drive_link}{Minh chứng T13} \\ \hline
+T14 & Cập nhật firmware OTA cho thiết bị & 2.0 & Có & Mục 3.6.3 & \href{https://drive.google.com/drive/folders/1KKgmlMU1bB3zp0ES9sY-EmvlZWBIWRb3?usp=drive_link}{Minh chứng T14} \\ \hline
+T15 & IoT Gateway trên CoreIOT đồng bộ với IoT Gateway local & 2.0 & Có & Mục 3.4, 3.6 & \href{https://drive.google.com/drive/folders/1vq_CPDeK5xgBDWfvBdA8Hnu89sBEaiVO?usp=drive_link}{Minh chứng T15} \\ \hline
 \end{xltabular}
 }
 
@@ -67,6 +91,7 @@ T15 & IoT Gateway trên CoreIOT đồng bộ với IoT Gateway local & 2.0 & \to
 \small
 \renewcommand{\arraystretch}{1.2}
 \caption{Bảng B. Các tính năng nâng cao (tối đa 1 điểm)}
+\label{tab:bang-b-cac-tinh-nang-nang-cao-toi-a-1-iem}
 \begin{tabularx}{\textwidth}{|C{0.9cm}|L|C{0.9cm}|C{1.6cm}|C{1.4cm}|P{2.5cm}|}
 \hline
 \textbf{Mã} & \textbf{Tính năng nâng cao} & \textbf{Điểm} & \textbf{Hiện thực} & \textbf{Mục BC} & \textbf{Minh chứng} \\
@@ -76,12 +101,12 @@ N02 & Giọng nói -- Âm thanh & 1.0 & Không & -- & -- \\ \hline
 N03 & Màn hình hiển thị dựa trên LVGL & 1.0 & Không & -- & -- \\ \hline
 N04 & AI chạy bằng GPU của thiết bị & 1.0 & Không & -- & -- \\ \hline
 N05 & Ứng dụng mobile được thiết kế riêng & 1.0 & Không & -- & -- \\ \hline
-N06 & Giao diện dashboard thiết kế riêng, có khả năng phát hiện và ghi nhận sự kiện & 1.0 & \todo{Có/Không} & Mục 3.7 & \todo{...} \\ \hline
+N06 & Giao diện dashboard thiết kế riêng, có khả năng phát hiện và ghi nhận sự kiện & 1.0 & Có & Mục 3.7 & \href{https://drive.google.com/drive/folders/120A5YQeK88DhxmAXukUQNtHIgS4Lc3s0?usp=drive_link}{Minh chứng N06}\\ \hline
 N07 & Tự triển khai (deploy) ThingsBoard trên máy local & 1.0 & Không & -- & -- \\ \hline
 \end{tabularx}
 \end{table}
 
-\noindent\textbf{Tổng điểm tự đánh giá:} Công nghệ: \todo{...}/8 \quad -- \quad Nâng cao: \todo{...}/1
+\noindent\textbf{Tổng điểm tự đánh giá:} Công nghệ: .../8 \quad -- \quad Nâng cao: .../1
 
 % ==============================================================================
 \chapter*{DANH MỤC TỪ VIẾT TẮT}
@@ -106,4 +131,5 @@ OTA & Over-The-Air (Cập nhật firmware từ xa) \\ \hline
 RPC & Remote Procedure Call (Gọi thủ tục từ xa / lệnh điều khiển) \\ \hline
 UART / Serial & Universal Asynchronous Receiver-Transmitter \\ \hline
 \end{tabularx}
+	\label{tab:untitled-3}
 \end{table}

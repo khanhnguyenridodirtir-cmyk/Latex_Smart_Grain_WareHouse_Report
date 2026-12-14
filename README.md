@@ -17,7 +17,6 @@ Repository lưu trữ mã nguồn LaTeX cho báo cáo môn học IoT của nhóm
 
 2. **Hạn chế tối đa việc giao toàn bộ cho AI viết:**
    - **Không** đưa đề mục/template rồi nhờ AI viết trọn vẹn cả mục hoặc cả chương từ đầu đến cuối.
-   - Repo có cấu hình sẵn quy tắc cho AI tại [`AGENTS.md`](AGENTS.md): nếu bạn nhờ AI viết toàn bộ khi chưa có ý/bản nháp của mình, AI sẽ **chặn lại**, chỉ **hướng dẫn ngắn cách viết** hoặc **cấp dàn ý (outline)** nếu bạn chưa biết viết gì.
    - Mọi hỗ trợ từ AI cần trung thực với phần khai báo phạm vi sử dụng công cụ AI ở [`content/08_phu_luc.tex`](content/08_phu_luc.tex).
 
 ---
