@@ -1,0 +1,56 @@
+\section{Nền tảng CoreIOT (T11, T12, T13, T14, T15)}
+\writeguide{
+Mỗi mục con bắt buộc phải có \textbf{ảnh chụp màn hình cấu hình} và \textbf{kết quả hoạt động thực tế} để làm minh chứng chấm điểm.
+}
+
+\subsection{Device Profile, Template và Dashboard (T11, T15)}
+\writeguide{
+Trình bày:
+\begin{itemize}[leftmargin=*,nosep]
+    \item Cách tạo Gateway Device (\texttt{gw-01}) và các thiết bị con (\texttt{grain-01}, \texttt{outdoor-01}) đồng bộ với PC Gateway (T15).
+    \item Cấu hình Device Profile, Template và thiết kế Dashboard giám sát: biểu đồ nhiệt độ không khí vs nhiệt độ khối lương thực, độ ẩm trong/ngoài kho, chất lượng không khí, kết quả cảnh báo từ Edge AI và nút điều khiển quạt từ xa (RPC).
+\end{itemize}
+}
+\todo{Viết nội dung Mục 3.6.1}
+\placeholderfig{Ảnh chụp Dashboard CoreIOT hiển thị dữ liệu trong/ngoài kho và widget điều khiển}{Dashboard giám sát và điều khiển hệ thống trên CoreIOT}
+
+\subsection{RuleChain (T12) và cảnh báo Notification (T13)}
+\writeguide{
+Chụp sơ đồ RuleChain trên CoreIOT, giải thích từng node xử lý: lọc/kiểm tra ngưỡng nhiệt độ khối lương thực, so sánh chênh lệch trong--ngoài kho, lưu alarm, kích hoạt RPC điều khiển quạt tự động (khi có cấu hình) và gửi Notification cảnh báo (T13) kèm ảnh chụp thông báo nhận được.
+}
+\todo{Viết nội dung Mục 3.6.2}
+\placeholderfig{Ảnh chụp sơ đồ RuleChain và thông báo Notification thực tế}{RuleChain xử lý thông minh và cảnh báo Notification trên CoreIOT}
+
+\subsection{Cập nhật firmware OTA (T14)}
+\writeguide{
+Trình bày luồng cập nhật firmware từ xa theo đúng hợp đồng \texttt{ota.begin} và \texttt{ota\_chunk} trong hệ thống:
+\begin{enumerate}[leftmargin=*,nosep]
+    \item Đóng gói file nhị phân firmware trên CoreIOT (tên, phiên bản, kích thước, MD5).
+    \item PC Gateway nhận thông báo/tải firmware từ CoreIOT, chia thành các chunk (\texttt{chunk\_size = 128} byte) và gửi xuống \texttt{EspNow\_node}.
+    \item \texttt{EspNow\_node} chuyển từng \texttt{ota\_chunk} qua ESP-NOW tới node đích (\texttt{grain-01}), nhận \texttt{command\_ack} xác nhận từng chunk, kiểm tra MD5 và khởi động lại vào firmware mới.
+\end{enumerate}
+Đính kèm ảnh log trước và sau khi cập nhật phiên bản firmware thành công.
+}
+\begin{lstlisting}[language=json,caption={Mẫu bản tin khởi tạo cập nhật OTA (\texttt{ota.begin})}]
+{
+  "type": "command",
+  "version": 1,
+  "command_id": "cmd-20261202-ota01",
+  "target_node_id": "grain-01",
+  "action": "ota.begin",
+  "parameters": {
+    "firmware_version": "1.2.0",
+    "total_size": 452160,
+    "chunk_size": 128,
+    "total_chunks": 3533,
+    "md5": "d41d8cd98f00b204e9800998ecf8427e"
+  }
+}
+\end{lstlisting}
+\todo{Viết nội dung Mục 3.6.3 và chèn ảnh log OTA}
+
+\section{Các tính năng nâng cao}
+\writeguide{
+Trình bày các tính năng \texttt{N01--N07} nếu nhóm có hiện thực (ví dụ: N06 Dashboard tùy biến phát hiện \& ghi nhận sự kiện). Nếu không thực hiện, ghi rõ: ``Không thực hiện''.
+}
+\todo{Viết nội dung Mục 3.7 hoặc ghi ``Không thực hiện''}

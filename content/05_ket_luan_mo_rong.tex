@@ -1,0 +1,41 @@
+\chapter{KẾT LUẬN VÀ HƯỚNG MỞ RỘNG}
+
+\section{Kết quả đạt được}
+\writeguide{
+Tóm tắt các tính năng \texttt{F01--F09} đã hoàn thành so với đề xuất ở Mục 1.4 dưới dạng bảng (Tính năng -- Trạng thái: Hoàn thành / Một phần / Chưa thực hiện -- Ghi chú).
+}
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\caption{Tổng kết mức độ hoàn thành các tính năng}
+\begin{tabularx}{\textwidth}{|C{1.6cm}|L|C{2.2cm}|P{3.0cm}|}
+\hline
+\textbf{Mã} & \textbf{Tính năng} & \textbf{Trạng thái} & \textbf{Ghi chú} \\
+\hline
+F01--F03 & Các node cảm biến và truyền thông ESP-NOW / Serial & \todo{Hoàn thành} & \todo{...} \\
+\hline
+F04--F06 & PC Gateway, lưu đệm offline, Edge AI và local UI & \todo{Hoàn thành} & \todo{...} \\
+\hline
+F07--F09 & Đồng bộ CoreIOT, RuleChain, Notification và OTA & \todo{Hoàn thành} & \todo{...} \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Hạn chế}
+\writeguide{
+Trình bày trung thực các hạn chế về quy mô phần cứng (quạt demo gộp chung với \texttt{grain\_node} do ngân sách), quy mô dữ liệu huấn luyện Edge AI, phạm vi thử nghiệm trong phòng lab và khả năng mở rộng khi số lượng node lớn.
+}
+\todo{Viết nội dung Mục 5.2}
+
+\section{Hướng mở rộng}
+\writeguide{
+Đề xuất các hướng phát triển cụ thể, bám sát định hướng trong \texttt{Readme.md}:
+\begin{itemize}[leftmargin=*,nosep]
+    \item Tách cơ cấu chấp hành (quạt công nghiệp, máy hút ẩm, cửa thông gió) thành node độc lập sử dụng chung hợp đồng lệnh hiện tại.
+    \item Bổ sung bảo mật TLS/Xác thực cho MQTT và mã hóa payload ESP-NOW.
+    \item Tối ưu chế độ Deep Sleep + nguồn pin/năng lượng mặt trời cho các node cảm biến triển khai thực địa dài ngày.
+\end{itemize}
+}
+\todo{Viết nội dung Mục 5.3}

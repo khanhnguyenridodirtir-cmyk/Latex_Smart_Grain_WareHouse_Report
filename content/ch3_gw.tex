@@ -1,0 +1,35 @@
+\section{IoT Gateway cục bộ -- \texttt{PC\_GateWay} (T08, T10, T15)}
+\writeguide{
+Trình bày chi tiết kiến trúc phần mềm \texttt{src/PC\_GateWay}:
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{Giao tiếp Serial (\texttt{Serial\_client.py}):} Đọc/ghi JSON Lines 115200 baud, xử lý gói lỗi/thiếu dòng, tách thread đọc để không nghẽn pipeline.
+    \item \textbf{Pipeline xử lý (T08):} Validate schema $\rightarrow$ Chuẩn hóa dữ liệu $\rightarrow$ Lưu hàng đợi cục bộ (store-and-forward khi mất mạng) $\rightarrow$ Đẩy vào Edge AI $\rightarrow$ Đồng bộ lên CoreIOT khi có kết nối.
+    \item \textbf{Đồng bộ Gateway (T15):} Cách PC Gateway đăng ký/ánh xạ \texttt{grain-01} và \texttt{outdoor-01} như các thiết bị con dưới Gateway trên CoreIOT, nhận RPC từ CoreIOT và chuyển xuống \texttt{EspNow\_node}.
+    \item \textbf{Giao diện giám sát -- điều khiển local (T10):} Chụp ảnh màn hình giao diện local trên PC Gateway, mô tả các chức năng xem dữ liệu thời gian thực, trạng thái hàng đợi offline, bật/tắt quạt thủ công hoặc theo chế độ AI.
+\end{itemize}
+}
+\todo{Viết nội dung Mục 3.4 và chèn ảnh giao diện local PC Gateway}
+\placeholderfig{Ảnh chụp giao diện giám sát và điều khiển local trên PC Gateway}{Giao diện giám sát -- điều khiển cục bộ trên PC Gateway (T10)}
+
+\section{Trí tuệ nhân tạo tại biên -- Edge AI (T09)}
+\writeguide{
+Trình bày đầy đủ quy trình 3 bước để chứng minh tư duy thiết kế AI bài bản:
+}
+
+\subsection{Thu thập và chuẩn bị dữ liệu}
+\writeguide{
+Mô tả nguồn dữ liệu (đo thực tế / bộ dữ liệu bảo quản nông sản / kịch bản mô phỏng vượt ngưỡng), số lượng mẫu, các đặc trưng đầu vào (\texttt{temperature}, \texttt{humidity}, \texttt{temperature\_object}, \texttt{air\_quality}, chênh lệch nhiệt độ/độ ẩm trong--ngoài kho), cách gán nhãn các lớp rủi ro (An toàn / Cảnh báo ẩm mốc / Nguy cơ tự phát nhiệt).
+}
+\todo{Viết nội dung Mục 3.5.1}
+
+\subsection{Huấn luyện và đánh giá mô hình}
+\writeguide{
+Nêu thuật toán/kiến trúc mô hình (ví dụ: Random Forest / Decision Tree / Neural Network / Rule-hybrid), tham số huấn luyện, kết quả đánh giá (Accuracy, Precision, Recall, F1-score, Confusion Matrix).
+}
+\todo{Viết nội dung Mục 3.5.2 và chèn ma trận nhầm lẫn / biểu đồ}
+
+\subsection{Triển khai mô hình trên PC Gateway}
+\writeguide{
+Mô tả cách tích hợp mô hình vào pipeline \texttt{PC\_GateWay}, thời gian suy luận trung bình mỗi bản tin, cơ chế kết hợp luật an toàn (ví dụ: chỉ bật quạt thông gió khi độ ẩm ngoài kho thấp hơn ngưỡng gây đọng sương trong kho) và gửi kết quả đánh giá lên CoreIOT.
+}
+\todo{Viết nội dung Mục 3.5.3}

@@ -1,0 +1,115 @@
+\chapter{PHÂN TÍCH HỆ THỐNG}
+
+\writeguide[Mục tiêu Chương 2]{
+Chương này chuyển hóa các tính năng \texttt{F01--F09} ở Chương 1 thành \textbf{kiến trúc hệ thống} và \textbf{quyết định lựa chọn công nghệ}, ánh xạ trực tiếp vào thang điểm \texttt{T01--T15}, \texttt{N01--N07}. Thể hiện rõ \textbf{tư duy thiết kế kỹ thuật}: tại sao chọn kiến trúc nhiều tầng này thay vì cho mọi node nối Wi-Fi trực tiếp?
+}
+
+\section{Kiến trúc tổng thể}
+\writeguide{
+\begin{itemize}[leftmargin=*,nosep]
+    \item Vẽ sơ đồ khối 5 thành phần: \texttt{grain\_node} \& \texttt{outdoor\_node} $\xrightarrow{\text{ESP-NOW}}$ \texttt{EspNow\_node} $\xrightarrow{\text{USB Serial (JSON Lines)}}$ \texttt{PC\_GateWay} $\xrightarrow{\text{MQTT/HTTPS}}$ CoreIOT Server, cùng luồng điều khiển ngược lại.
+    \item Giải thích lý do chọn \textbf{mô hình qua IoT Gateway kết hợp}: các node cảm biến trong kho kín/sâu không cần kết nối Wi-Fi trực tiếp (tiết kiệm năng lượng, giảm phụ thuộc router); PC Gateway gánh phần lưu đệm mất mạng, chạy Edge AI và làm cầu nối đồng bộ lên CoreIOT.
+\end{itemize}
+}
+\placeholderfig{Sơ đồ kiến trúc tổng thể 5 thành phần và 2 luồng Telemetry / Command}{Sơ đồ kiến trúc tổng thể hệ thống Smart Warehouse}
+
+\section{Phân rã chức năng}
+\writeguide{
+Phân rã các tính năng \texttt{F01--F09} thành cây chức năng con (Thu thập $\rightarrow$ Truyền cục bộ $\rightarrow$ Xử lý biên \& Lưu đệm $\rightarrow$ Đồng bộ Cloud $\rightarrow$ Hiển thị \& Cảnh báo $\rightarrow$ Điều khiển \& OTA).
+}
+\placeholderfig{Sơ đồ phân rã chức năng (Functional Decomposition)}{Sơ đồ phân rã chức năng hệ thống}
+
+\section{Phân lớp tính năng}
+
+\subsection{Lớp cảm biến và chấp hành}
+\writeguide{
+Trình bày yêu cầu đo (nhiệt độ không khí, độ ẩm, nhiệt độ khối hạt, chất lượng không khí, nhiệt độ/độ ẩm ngoài kho), loại cảm biến sử dụng, giao tiếp phần cứng (I2C/OneWire/ADC/PWM), chu kỳ lấy mẫu và lý do lựa chọn.
+}
+\todo{Viết nội dung Mục 2.3.1}
+
+\subsection{Lớp giao tiếp}
+\writeguide{
+Phân tích 3 chặng giao tiếp và lý do thiết kế hợp đồng truyền thông:
+\begin{enumerate}[leftmargin=*,nosep]
+    \item \textbf{Node $\leftrightarrow$ ESP32 Gateway (ESP-NOW -- T06):} khung nhị phân nhỏ gọn, không phụ thuộc padding của compiler (\texttt{\_\_attribute\_\_((packed))}), có version, loại gói, \texttt{node\_id}, \texttt{sequence}, payload và CRC/checksum; có ACK và retry giới hạn cho gói lệnh.
+    \item \textbf{ESP32 Gateway $\leftrightarrow$ PC Gateway (USB Serial):} chuẩn \textbf{JSON Lines} (UTF-8 kết thúc bằng \texttt{\textbackslash n}, 115200 baud); tách biệt hoàn toàn dữ liệu JSON và log debug; bỏ qua gói sai định dạng hoặc trùng \texttt{sequence}.
+    \item \textbf{PC Gateway $\leftrightarrow$ CoreIOT (MQTT/HTTPS):} topic telemetry, attributes và RPC theo chuẩn ThingsBoard/CoreIOT Gateway API.
+\end{enumerate}
+}
+\todo{Viết nội dung Mục 2.3.2}
+
+\subsection{Lớp IoT Gateway}
+\writeguide{
+Trình bày vai trò của \texttt{PC\_GateWay} (T08, T10, T15): đọc/ghi Serial qua \texttt{Serial\_client}, xác thực schema, lưu đệm hàng đợi cục bộ khi mất Internet, giao diện giám sát--điều khiển local và cơ chế đồng bộ thiết bị con lên CoreIOT.
+}
+\todo{Viết nội dung Mục 2.3.3}
+
+\subsection{Lớp trí tuệ nhân tạo}
+\writeguide{
+Trình bày bài toán Edge AI trên PC Gateway (T09): đầu vào (chuỗi nhiệt độ/độ ẩm trong kho, nhiệt độ khối hạt, điều kiện ngoài kho), đầu ra (mức độ rủi ro bảo quản / khuyến nghị bật quạt), lý do đặt AI ở PC Gateway thay vì trên MCU hay thuần trên Cloud.
+}
+\todo{Viết nội dung Mục 2.3.4}
+
+\subsection{Lớp ứng dụng và nền tảng CoreIOT}
+\writeguide{
+Trình bày thiết kế Device Profile, Template, Dashboard (T11), RuleChain (T12), Notification (T13) và luồng quản lý gói OTA (T14) trên nền tảng CoreIOT.
+}
+\todo{Viết nội dung Mục 2.3.5}
+
+\section{Ánh xạ tính năng -- yếu tố công nghệ}
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\caption{Ánh xạ tính năng với các yếu tố công nghệ}
+\begin{tabularx}{\textwidth}{|C{1.5cm}|L|C{2.0cm}|P{3.4cm}|}
+\hline
+\textbf{Tính năng} & \textbf{Mô tả ngắn} & \textbf{Mã công nghệ} & \textbf{Thành phần} \\
+\hline
+F01, F02 & Đo thông số trong/ngoài kho, điều khiển quạt demo & -- & \texttt{grain\_node}, \texttt{outdoor\_node} \\
+\hline
+F03 & Truyền không dây ESP-NOW và bridge Serial JSON & T06 & \texttt{EspNow\_node} \\
+\hline
+F04, F07 & Gateway tổng hợp, lưu đệm và đồng bộ CoreIOT & T08, T15 & \texttt{PC\_GateWay} $\leftrightarrow$ CoreIOT \\
+\hline
+F05 & Edge AI đánh giá rủi ro và điều khiển thông gió & T09 & \texttt{PC\_GateWay} \\
+\hline
+F06 & Giao diện giám sát và điều khiển cục bộ & T10 & \texttt{PC\_GateWay} \\
+\hline
+F08 & Dashboard, RuleChain thông minh, Notification & T11, T12, T13 & CoreIOT \\
+\hline
+F09 & Cập nhật firmware OTA từ CoreIOT xuống node & T14 & CoreIOT $\rightarrow$ Node \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Công nghệ mới (nếu có)}
+\writeguide{
+Nếu nhóm sử dụng công nghệ ngoài danh sách T01--T15 (ví dụ: SQLite store-and-forward, thuật toán/framework Edge AI cụ thể, FastAPI/PyQt cho local UI), mô tả ngắn gọn nguyên lý và lý do lựa chọn. Nếu không, ghi ``Không sử dụng''.
+}
+\todo{Viết nội dung Mục 2.5 hoặc ghi ``Không sử dụng''}
+
+\section{Danh sách thiết bị phần cứng}
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\caption{Danh sách thiết bị phần cứng sử dụng}
+\begin{tabularx}{\textwidth}{|C{0.8cm}|L|P{2.8cm}|C{0.8cm}|P{3.6cm}|}
+\hline
+\textbf{STT} & \textbf{Thiết bị / Linh kiện} & \textbf{Giao tiếp} & \textbf{SL} & \textbf{Vai trò} \\
+\hline
+1 & Mạch YoloUNO (ESP32-S3) & Wi-Fi, ESP-NOW, USB & 3 & \texttt{grain\_node}, \texttt{outdoor\_node}, \texttt{EspNow\_node} \\
+\hline
+2 & \todo{Cảm biến nhiệt độ/độ ẩm không khí} & \todo{I2C / ...} & \todo{2} & Đo môi trường trong \& ngoài kho \\
+\hline
+3 & \todo{Cảm biến nhiệt độ khối lương thực} & \todo{OneWire / ...} & \todo{1} & Đo \texttt{temperature\_object} \\
+\hline
+4 & \todo{Cảm biến chất lượng không khí} & \todo{ADC / I2C} & \todo{1} & Đo \texttt{air\_quality} \\
+\hline
+5 & \todo{Quạt DC + module điều khiển/relay} & GPIO / PWM & 1 & Cơ cấu chấp hành thông gió demo \\
+\hline
+6 & Máy tính cá nhân (PC Gateway) & USB Serial, Wi-Fi/LAN & 1 & Chạy \texttt{PC\_GateWay} và Edge AI \\
+\hline
+\end{tabularx}
+\end{table}

@@ -1,0 +1,241 @@
+\documentclass[12pt,a4paper]{report}
+
+% ==============================================================================
+% 1. NGÔN NGỮ, FONT CHỮ & CĂN LỀ
+% ==============================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{mathptmx} % Font Times-like cho văn bản và toán học
+\usepackage{amsmath,amssymb}
+\usepackage[
+    a4paper,
+    top=2.5cm,
+    bottom=2.5cm,
+    left=3.0cm,
+    right=2.0cm
+]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\setlength{\parindent}{0.8cm}
+\setlength{\parskip}{4pt}
+
+% ==============================================================================
+% 2. HÌNH ẢNH, NỀN BÌA & MÀU SẮC
+% ==============================================================================
+\usepackage[table,xcdraw]{xcolor}
+\usepackage{graphicx}
+\usepackage{eso-pic}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+
+\definecolor{hcmutblue}{RGB}{0, 82, 155}
+\definecolor{codebg}{RGB}{247, 248, 250}
+\definecolor{codeframe}{RGB}{210, 215, 220}
+\definecolor{guidebg}{RGB}{240, 247, 255}
+\definecolor{guideborder}{RGB}{30, 100, 180}
+\definecolor{ownerhw}{RGB}{22, 128, 57}
+\definecolor{ownergw}{RGB}{180, 95, 6}
+\definecolor{ownercore}{RGB}{112, 48, 160}
+
+\newcommand{\BackgroundPic}{%
+    \put(0,0){%
+        \parbox[b][\paperheight]{\paperwidth}{%
+            \vfill
+            \centering
+            \includegraphics[width=\paperwidth,height=\paperheight]{Common/background.png}%
+            \vfill
+        }%
+    }%
+}
+
+% ==============================================================================
+% 3. BẢNG BIỂU, DANH SÁCH & KHUNG ĐỊNH DẠNG
+% ==============================================================================
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{xltabular}
+\usepackage{multirow}
+\usepackage{makecell}
+
+% Cột tự động co giãn và căn lề gọn cho bảng tiếng Việt
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlength{\tabcolsep}{4.5pt}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\tcbuselibrary{breakable,skins}
+
+% ==============================================================================
+% 4. CODE LISTING (C/C++, Python, JSON, Bash)
+% ==============================================================================
+\usepackage{listings}
+\lstdefinelanguage{json}{
+    basicstyle=\ttfamily\footnotesize,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    stepnumber=1,
+    numbersep=6pt,
+    showstringspaces=false,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{codebg},
+    rulecolor=\color{codeframe},
+    literate=
+     *{0}{{{\color{blue}0}}}{1}
+      {1}{{{\color{blue}1}}}{1}
+      {2}{{{\color{blue}2}}}{1}
+      {3}{{{\color{blue}3}}}{1}
+      {4}{{{\color{blue}4}}}{1}
+      {5}{{{\color{blue}5}}}{1}
+      {6}{{{\color{blue}6}}}{1}
+      {7}{{{\color{blue}7}}}{1}
+      {8}{{{\color{blue}8}}}{1}
+      {9}{{{\color{blue}9}}}{1}
+      {:}{{{\color{black}:}}}{1}
+      {,}{{{\color{black},}}}{1}
+      {\{}{{{\color{teal}\{}}}{1}
+      {\}}{{{\color{teal}\}}}}{1}
+      {[}{{{\color{teal}[}}}{1}
+      {]}{{{\color{teal}]}}}{1},
+}
+
+\lstset{
+    basicstyle=\ttfamily\footnotesize,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{codebg},
+    rulecolor=\color{codeframe},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    numbersep=6pt,
+    keywordstyle=\color{hcmutblue}\bfseries,
+    commentstyle=\color{gray}\itshape,
+    stringstyle=\color{teal},
+    showstringspaces=false,
+    tabsize=2
+}
+
+% ==============================================================================
+% 5. HEADER, FOOTER & ĐỊNH DẠNG CHƯƠNG MỤC
+% ==============================================================================
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=hcmutblue,
+    urlcolor=hcmutblue,
+    citecolor=hcmutblue,
+    pdftitle={Bao cao Bai tap lon IoT - Smart Warehouse},
+    pdfauthor={Nhom Smart Warehouse - HCMUT}
+}
+\pdfstringdefDisableCommands{\def\owner#1{}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\textit{Báo cáo Bài tập lớn IoT -- Smart Warehouse}}
+\fancyhead[R]{\footnotesize\textit{ĐHQG TP.HCM -- Trường ĐH Bách Khoa}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\titleformat{\chapter}[hang]
+  {\normalfont\Large\bfseries\color{hcmutblue}}
+  {CHƯƠNG \thechapter.}{0.5em}{}
+\titlespacing*{\chapter}{0pt}{-10pt}{14pt}
+
+% ==============================================================================
+% 6. CÁC LỆNH TIỆN ÍCH CHO NHÓM VIẾT BÁO CÁO
+% ==============================================================================
+% Bật/tắt khung hướng dẫn viết bài:
+%   \showguidetrue  -> hiển thị khung hướng dẫn khi đang soạn thảo
+%   \showguidefalse -> ẩn toàn bộ khung hướng dẫn khi xuất PDF nộp bài
+\newif\ifshowguide
+\showguidetrue
+
+% Khung hướng dẫn viết nội dung cho từng mục
+\newtcolorbox{huongdan}[1][Hướng dẫn viết mục này]{
+    breakable,
+    colback=guidebg,
+    colframe=guideborder,
+    fonttitle=\bfseries\small,
+    title=#1,
+    boxrule=0.6pt,
+    left=6pt, right=6pt, top=4pt, bottom=4pt
+}
+\newcommand{\writeguide}[2][Hướng dẫn viết mục này]{%
+    \ifshowguide
+        \begin{huongdan}[#1]
+            \small #2
+        \end{huongdan}
+    \fi
+}
+
+% Nhãn phân công người phụ trách (tự ẩn khi \showguidefalse)
+\newcommand{\owner}[1]{%
+    \ifshowguide
+        \hfill{\footnotesize\textbf{\textcolor{hcmutblue}{[Phụ trách: #1]}}}%
+    \fi
+}
+
+% Đánh dấu phần còn thiếu cần bổ sung số liệu/ảnh thật
+\newcommand{\todo}[1]{%
+    \textcolor{red}{\textbf{[CẦN BỔ SUNG: #1]}}%
+}
+
+% Khung chèn hình ảnh mẫu khi chưa có ảnh thật
+\newcommand{\placeholderfig}[3][0.85\textwidth]{%
+    \begin{figure}[H]
+        \centering
+        \fbox{\parbox[c][4.2cm][c]{#1}{\centering\small\color{gray}\textit{Chèn hình: #2}}}
+        \caption{#3}
+    \end{figure}
+}
+
+% ==============================================================================
+% 7. NỘI DUNG BÁO CÁO
+% ==============================================================================
+\begin{document}
+
+% Trang bìa
+\input{Common/Bia.tex}
+
+% Các trang đầu (đánh số La Mã)
+\pagenumbering{roman}
+\input{content/00_frontmatter.tex}
+
+\tableofcontents
+\clearpage
+\listoffigures
+\addcontentsline{toc}{chapter}{DANH MỤC HÌNH ẢNH}
+\clearpage
+\listoftables
+\addcontentsline{toc}{chapter}{DANH MỤC BẢNG BIỂU}
+\clearpage
+
+% Nội dung chính (đánh số Ả Rập)
+\pagenumbering{arabic}
+
+\input{content/01_gioi_thieu.tex}
+\input{content/02_phan_tich_he_thong.tex}
+\input{content/03_hien_thuc_he_thong.tex}
+\input{content/04_do_dac_thu_nghiem.tex}
+\input{content/05_ket_luan_mo_rong.tex}
+\input{content/06_huong_dan_su_dung.tex}
+
+% Tài liệu tham khảo & Phụ lục
+\input{content/07_tai_lieu_tham_khao.tex}
+
+\appendix
+\titleformat{\chapter}[hang]
+  {\normalfont\Large\bfseries\color{hcmutblue}}
+  {PHỤ LỤC \thechapter.}{0.5em}{}
+\input{content/08_phu_luc_dong_gop.tex}
+\input{content/08_phu_luc.tex}
+
+\end{document}

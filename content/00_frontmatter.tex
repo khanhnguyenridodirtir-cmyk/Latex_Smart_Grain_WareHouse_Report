@@ -1,0 +1,109 @@
+\chapter*{THÔNG TIN NỘP BÀI}
+\addcontentsline{toc}{chapter}{THÔNG TIN NỘP BÀI}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{|l|X|}
+\hline
+\textbf{Hạng mục} & \textbf{Đường dẫn / Thông tin} \\
+\hline
+Kho mã nguồn GitHub & \url{https://github.com/...} \todo{Điền link repo GitHub của nhóm} \\
+\hline
+Video demo & \url{https://...} \todo{Điền link video demo 5--10 phút} \\
+\hline
+Dashboard CoreIOT (public link) & \url{https://app.coreiot.io/dashboard/03a9d3c0-ee28-11f1-90b5-699494b7f88b?publicId=7dc80db0-f126-11f1-8f3c-9d5fb269b645} \\
+\hline
+Ngày nộp & \todo{14/12/2026} \\
+\hline
+\end{tabularx}
+\end{table}
+
+% ==============================================================================
+\chapter*{BẢNG TỰ ĐÁNH GIÁ CÁC YẾU TỐ CÔNG NGHỆ}
+\addcontentsline{toc}{chapter}{BẢNG TỰ ĐÁNH GIÁ CÁC YẾU TỐ CÔNG NGHỆ}
+
+\writeguide[Hướng dẫn Bảng tự đánh giá]{
+Đánh dấu các yếu tố nhóm đã hiện thực, ghi rõ mục trình bày trong báo cáo và minh chứng (thời điểm trong video demo, hình ảnh, đường dẫn mã nguồn). Yếu tố không có minh chứng sẽ không được tính điểm. Điểm công nghệ tối đa 8 điểm; điểm tính năng nâng cao tối đa 1 điểm.
+}
+
+{\small
+\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\textwidth}{|C{0.9cm}|L|C{0.9cm}|C{1.6cm}|C{1.4cm}|P{2.5cm}|}
+\caption{Bảng A. Tự đánh giá các yếu tố công nghệ (tối đa 8 điểm)} \\
+\hline
+\textbf{Mã} & \textbf{Yếu tố công nghệ} & \textbf{Điểm} & \textbf{Hiện thực} & \textbf{Mục BC} & \textbf{Minh chứng} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Mã} & \textbf{Yếu tố công nghệ} & \textbf{Điểm} & \textbf{Hiện thực} & \textbf{Mục BC} & \textbf{Minh chứng} \\
+\hline
+\endhead
+\multicolumn{6}{|l|}{\textbf{Nhóm 1 -- Cảm biến}} \\ \hline
+T01 & Cảm biến sử dụng giao tiếp I2C trên Tasmota & 0.5 & Không & -- & -- \\ \hline
+T02 & Cảm biến sử dụng giao tiếp Modbus RS485 & 1.0 & Không & -- & -- \\ \hline
+T03 & Cảm biến sử dụng kết nối BLE với thiết bị khác & 1.5 & Không & -- & -- \\ \hline
+\multicolumn{6}{|l|}{\textbf{Nhóm 2 -- Trí tuệ nhân tạo trên thiết bị (TinyML)}} \\ \hline
+T04 & Thông tin được nội suy từ AI (TinyML chạy trên thiết bị) & 1.0 & Không & -- & -- \\ \hline
+T05 & Công cụ thu thập dữ liệu, huấn luyện và export ra model TinyML & 1.0 & Không & -- & -- \\ \hline
+\multicolumn{6}{|l|}{\textbf{Nhóm 3 -- Giao tiếp và giao diện cục bộ}} \\ \hline
+T06 & Giao tiếp không dây sử dụng ESP-NOW & 1.5 & \todo{Có} & Mục 3.3 & \todo{Video / Log} \\ \hline
+T07 & Webserver trên thiết bị (tự hiện thực -- hiển thị, điều khiển local) & 1.0 & \todo{Có/Không} & Mục 3.2.4 & \todo{...} \\ \hline
+\multicolumn{6}{|l|}{\textbf{Nhóm 4 -- IoT Gateway cục bộ}} \\ \hline
+T08 & IoT Gateway hiện thực trên PC: tổng hợp dữ liệu, gửi lên CoreIOT, nhận lệnh và phân phối & 1.0 & \todo{Có} & Mục 3.4 & \todo{Video / Code} \\ \hline
+T09 & Chức năng AI chạy trên IoT Gateway local để phân tích, phát hiện và gửi kết quả lên server & 1.0 & \todo{Có} & Mục 3.5 & \todo{Video / Log} \\ \hline
+T10 & Giao diện giám sát -- điều khiển trên IoT Gateway local & 1.0 & \todo{Có} & Mục 3.4 & \todo{Ảnh UI / Video} \\ \hline
+\multicolumn{6}{|l|}{\textbf{Nhóm 5 -- Nền tảng CoreIOT}} \\ \hline
+T11 & Sử dụng template để phát triển ứng dụng, thiết kế dashboard, giám sát và điều khiển từ xa & 1.0 & \todo{Có} & Mục 3.6.1 & \todo{Ảnh Dashboard} \\ \hline
+T12 & Sử dụng RuleChain để phát triển tính năng thông minh & 1.0 & \todo{Có} & Mục 3.6.2 & \todo{Ảnh RuleChain} \\ \hline
+T13 & Gửi cảnh báo bằng notification khi dữ liệu vượt ngưỡng & 0.5 & \todo{Có} & Mục 3.6.2 & \todo{Ảnh Notification} \\ \hline
+T14 & Cập nhật firmware OTA cho thiết bị & 2.0 & \todo{Có} & Mục 3.6.3 & \todo{Video / Log OTA} \\ \hline
+T15 & IoT Gateway trên CoreIOT đồng bộ với IoT Gateway local & 2.0 & \todo{Có} & Mục 3.4, 3.6 & \todo{Ảnh / Log} \\ \hline
+\end{xltabular}
+}
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\caption{Bảng B. Các tính năng nâng cao (tối đa 1 điểm)}
+\begin{tabularx}{\textwidth}{|C{0.9cm}|L|C{0.9cm}|C{1.6cm}|C{1.4cm}|P{2.5cm}|}
+\hline
+\textbf{Mã} & \textbf{Tính năng nâng cao} & \textbf{Điểm} & \textbf{Hiện thực} & \textbf{Mục BC} & \textbf{Minh chứng} \\
+\hline
+N01 & Trợ lý ảo -- LLM & 1.0 & Không & -- & -- \\ \hline
+N02 & Giọng nói -- Âm thanh & 1.0 & Không & -- & -- \\ \hline
+N03 & Màn hình hiển thị dựa trên LVGL & 1.0 & Không & -- & -- \\ \hline
+N04 & AI chạy bằng GPU của thiết bị & 1.0 & Không & -- & -- \\ \hline
+N05 & Ứng dụng mobile được thiết kế riêng & 1.0 & Không & -- & -- \\ \hline
+N06 & Giao diện dashboard thiết kế riêng, có khả năng phát hiện và ghi nhận sự kiện & 1.0 & \todo{Có/Không} & Mục 3.7 & \todo{...} \\ \hline
+N07 & Tự triển khai (deploy) ThingsBoard trên máy local & 1.0 & Không & -- & -- \\ \hline
+\end{tabularx}
+\end{table}
+
+\noindent\textbf{Tổng điểm tự đánh giá:} Công nghệ: \todo{...}/8 \quad -- \quad Nâng cao: \todo{...}/1
+
+% ==============================================================================
+\chapter*{DANH MỤC TỪ VIẾT TẮT}
+\addcontentsline{toc}{chapter}{DANH MỤC TỪ VIẾT TẮT}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{|l|X|}
+\hline
+\textbf{Từ viết tắt} & \textbf{Ý nghĩa} \\
+\hline
+AI / Edge AI & Artificial Intelligence / Trí tuệ nhân tạo tại biên \\ \hline
+ACK & Acknowledgment (Bản tin xác nhận) \\ \hline
+CRC & Cyclic Redundancy Check (Kiểm tra dư vòng) \\ \hline
+ESP-NOW & Giao thức truyền thông không dây ngang hàng của Espressif \\ \hline
+GPIO & General-Purpose Input/Output \\ \hline
+IoT & Internet of Things (Internet vạn vật) \\ \hline
+JSON & JavaScript Object Notation \\ \hline
+MQTT & Message Queuing Telemetry Transport \\ \hline
+OTA & Over-The-Air (Cập nhật firmware từ xa) \\ \hline
+RPC & Remote Procedure Call (Gọi thủ tục từ xa / lệnh điều khiển) \\ \hline
+UART / Serial & Universal Asynchronous Receiver-Transmitter \\ \hline
+\end{tabularx}
+\end{table}

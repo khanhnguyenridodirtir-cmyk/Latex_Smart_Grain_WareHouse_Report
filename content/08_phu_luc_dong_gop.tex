@@ -1,0 +1,47 @@
+\chapter{BẢNG PHÂN CÔNG VÀ ĐÓNG GÓP CÁC PHẦN}
+
+\writeguide[Hướng dẫn Phụ lục phân công]{
+Phụ lục này tổng hợp chi tiết phần việc kỹ thuật và các mục báo cáo mà từng thành viên phụ trách, làm cơ sở đánh giá mức độ đóng góp (tổng 100\%) và phục vụ phần vấn đáp.
+}
+
+\section{Bảng phân công công việc và tỉ lệ đóng góp}
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.3}
+\caption{Phân công công việc và tỉ lệ đóng góp của các thành viên}
+\begin{tabularx}{\textwidth}{|C{0.8cm}|P{3.0cm}|C{1.6cm}|L|C{1.5cm}|}
+\hline
+\textbf{STT} & \textbf{Họ và tên} & \textbf{MSSV} & \textbf{Công việc phụ trách} & \textbf{Đóng góp} \\
+\hline
+1 & Nguyễn Duy Khánh & 2411516 & \textbf{PC\_GateWay \& Edge AI:} Thiết kế và hiện thực \texttt{PC\_GateWay} (T08); đọc/ghi Serial JSON Lines, chuẩn hóa và hàng đợi lưu đệm khi mất mạng; xây dựng mô hình Edge AI đánh giá rủi ro bảo quản (T09); phối hợp thiết kế phần cloud kết nối và đồng bộ Gateway từ \texttt{PC\_GateWay} lên CoreIOT (T15). & \todo{...\%} \\
+\hline
+2 & Phan Quốc Huy & 2411250 & \textbf{Phần cứng, Node cảm biến \& ESP-NOW:} Thiết kế phần cứng và firmware cho \texttt{grain\_node}, \texttt{outdoor\_node}, \texttt{EspNow\_node} (ESP32-S3); giao tiếp không dây ESP-NOW (T06) và Serial JSON Lines; thực thi lệnh điều khiển quạt và nhận OTA chunk phía node (T14). & \todo{...\%} \\
+\hline
+3 & Trương Đình Huấn & 2411160 & \textbf{CoreIOT, Dashboard \& Mô hình:} Cấu hình nền tảng CoreIOT, Device Profile, Template, Dashboard giám sát--điều khiển từ xa (T11), RuleChain (T12), Notification (T13), phát hành OTA (T14); thiết kế dashboard giám sát--điều khiển ở local (T10); đồng bộ dashboard (T15); lắp đặt mô hình phần cứng thực tế và phối hợp với thành viên \texttt{PC\_GateWay} thiết kế phần cloud cho \texttt{PC\_GateWay}. & \todo{...\%} \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Phân công viết các phần trong báo cáo}
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\caption{Phân công soạn thảo các chương mục báo cáo}
+\begin{tabularx}{\textwidth}{|P{3.4cm}|L|P{3.2cm}|}
+\hline
+\textbf{Thành viên} & \textbf{Các chương / mục phụ trách trong báo cáo} & \textbf{Ghi chú} \\
+\hline
+Nguyễn Duy Khánh (2411516) & Mục 1.2, 2.1, 2.2, 2.3.2 (MQTT/HTTPS), 2.3.3, 2.3.4, 2.5; Chương 3 (Mục 3.4, 3.5); Chương 4 (Kịch bản 2, 3 và tổng hợp bảng/biểu đồ); Chương 6 (Mục 6.1, 6.3, 6.4 phần \texttt{PC\_GateWay}). & Phối hợp Trương Đình Huấn phần cloud cho \texttt{PC\_GateWay}. \\
+\hline
+Phan Quốc Huy (2411250) & Mục 1.5, 2.3.1, 2.3.2 (ESP-NOW/Serial), 2.6; Chương 3 (Mục 3.1, 3.2, 3.3); Chương 4 (Kịch bản 1, 4 và số liệu ESP-NOW); Chương 6 (Mục 6.2, 6.4 phần PlatformIO/Firmware). & Tập trung phần cứng, node cảm biến và ESP-NOW. \\
+\hline
+Trương Đình Huấn (2411160) & Trang bìa, Bảng tự đánh giá công nghệ, Danh mục viết tắt; Mục 1.1, 1.6, 2.3.5, 2.4; Chương 3 (Mục 3.6, 3.7 và phần giao diện Dashboard local); Chương 5 (Mục 5.1); Tài liệu tham khảo. & Phối hợp Nguyễn Duy Khánh phần cloud cho \texttt{PC\_GateWay}. \\
+\hline
+Cả nhóm & Mục 1.3, 1.4, 4.3, 5.2, 5.3 và Phụ lục B. & Thống nhất số liệu và rà soát toàn văn. \\
+\hline
+\end{tabularx}
+\end{table}

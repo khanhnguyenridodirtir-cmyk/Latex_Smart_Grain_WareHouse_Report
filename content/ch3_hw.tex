@@ -1,0 +1,70 @@
+\section{Phần cứng và sơ đồ kết nối}
+\writeguide{
+Trình bày sơ đồ đấu nối chân GPIO, nguồn cấp của 3 mạch ESP32-S3 (YoloUNO): \texttt{grain\_node}, \texttt{outdoor\_node}, \texttt{EspNow\_node}. Chụp ảnh phần cứng thực tế rõ nét, có chú thích các linh kiện.
+}
+\placeholderfig{Sơ đồ đấu nối chân GPIO của grain\_node, outdoor\_node và ảnh lắp ráp thực tế}{Sơ đồ kết nối và mô hình phần cứng thực tế}
+
+\section{Firmware trên thiết bị}
+
+\subsection{Môi trường phát triển và cấu trúc firmware}
+\writeguide{
+Mô tả môi trường PlatformIO (\texttt{platformio.ini}, thư mục \texttt{boards/}, \texttt{include/}, \texttt{src/shared/}) và kiến trúc lưu đồ / FreeRTOS task dùng chung giữa các node.
+}
+\todo{Viết nội dung Mục 3.2.1}
+
+\subsection{Node trong kho -- \texttt{grain\_node}}
+\writeguide{
+Trình bày lưu đồ đọc cảm biến (nhiệt độ không khí, độ ẩm, \texttt{temperature\_object}, \texttt{air\_quality}), logic đóng gói gửi định kỳ, cơ chế nhận lệnh \texttt{fan.set} (kèm \texttt{duration\_s} an toàn) và phản hồi \texttt{command\_ack}.
+}
+\todo{Viết nội dung Mục 3.2.2}
+
+\subsection{Node ngoài kho -- \texttt{outdoor\_node}}
+\writeguide{
+Trình bày lưu đồ đọc \texttt{temperature\_out}, \texttt{humidity\_out}, chu kỳ gửi và cơ chế tiết kiệm năng lượng/chống treo (watchdog nếu có).
+}
+\todo{Viết nội dung Mục 3.2.3}
+
+\subsection{ESP32 Gateway -- \texttt{EspNow\_node} (T06) và Webserver local (T07 nếu có)}
+\writeguide{
+Trình bày bảng ánh xạ \texttt{node\_id} $\leftrightarrow$ địa chỉ MAC, bộ lọc gói trùng \texttt{sequence}, chuyển đổi từ struct nhị phân ESP-NOW sang JSON Lines qua Serial (tách biệt log debug để không làm hỏng luồng JSON), và cơ chế tiếp nhận OTA chunk (T14 phía firmware).
+}
+\todo{Viết nội dung Mục 3.2.4}
+
+\section{Truyền thông giữa các thiết bị (T06)}
+\writeguide{
+Trình bày chi tiết:
+\begin{itemize}[leftmargin=*,nosep]
+    \item Cấu trúc khung nhị phân ESP-NOW (\texttt{version}, \texttt{type}, \texttt{node\_id}, \texttt{sequence}, \texttt{payload}, \texttt{crc16}) và giải pháp tránh padding compiler.
+    \item Chuẩn JSON Lines qua USB Serial (115200 baud) cho \texttt{telemetry}, \texttt{command}, \texttt{command\_ack}, \texttt{ota.begin}, \texttt{ota\_chunk}.
+    \item Minh chứng log gửi--nhận thực tế giữa các node và ESP32 Gateway.
+\end{itemize}
+}
+
+\begin{lstlisting}[language=json,caption={Mẫu bản tin JSON Lines telemetry từ \texttt{grain-01} và \texttt{outdoor-01}}]
+{
+  "type": "telemetry",
+  "version": 1,
+  "gateway_id": "gw-01",
+  "node_id": "grain-01",
+  "sequence": 2,
+  "timestamp": "2026-12-02T15:10:02Z",
+  "data": {
+    "temperature": 32.4,
+    "humidity": 74.5,
+    "temperature_object": 34.1,
+    "air_quality": 45.0,
+    "fan_status": "OFF"
+  }
+}
+\end{lstlisting}
+
+\begin{lstlisting}[language=json,caption={Mẫu bản tin lệnh điều khiển và xác nhận \texttt{command\_ack}}]
+{
+  "type": "command",
+  "version": 1,
+  "command_id": "cmd-20261202-a1b2c3",
+  "target_node_id": "grain-01",
+  "action": "fan.set",
+  "parameters": { "enabled": true, "duration_s": 300 }
+}
+\end{lstlisting}

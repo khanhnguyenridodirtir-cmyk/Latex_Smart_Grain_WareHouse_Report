@@ -1,0 +1,48 @@
+\chapter{HƯỚNG DẪN SỬ DỤNG MÃ NGUỒN}
+
+\writeguide[Mục tiêu Chương 6]{
+Nội dung chương này phải \textbf{đồng bộ với file \texttt{README.md} trên GitHub}. Mục tiêu: một người khác có thể tự cài đặt, cấu hình và chạy lại toàn bộ hệ thống chỉ bằng cách làm theo hướng dẫn bên dưới.
+}
+
+\section{Đường dẫn và cấu trúc thư mục}
+Kho mã nguồn trên GitHub: \url{https://github.com/...} \todo{Điền link GitHub chính xác}
+
+\begin{lstlisting}[language=bash,caption={Cấu trúc thư mục mã nguồn dự án Smart Warehouse}]
+smart-warehouse/
+|-- src/
+|   |-- grain_node/        # Firmware node cam bien trong kho + quat demo
+|   |-- outdoor_node/      # Firmware node cam bien ngoai kho
+|   |-- EspNow_node/       # Firmware ESP32 ESP-NOW Gateway
+|   |-- PC_GateWay/        # Ung dung PC Gateway (Serial, Edge AI, CoreIOT)
+|   +-- shared/            # Ma dung chung cho firmware
+|-- include/               # Cau hinh va khai bao giao thuc firmware
+|-- boards/                # Dinh nghia board PlatformIO
+|-- coreiot/               # File export Dashboard, RuleChain (JSON)
++-- platformio.ini         # Cau hinh moi truong build firmware
+\end{lstlisting}
+
+\section{Yêu cầu môi trường}
+\writeguide{
+Liệt kê phần cứng (3 mạch YoloUNO ESP32-S3, cảm biến, cáp USB) và phần mềm kèm phiên bản (VS Code + PlatformIO CLI, Python 3.10+, các thư viện Python trong \texttt{requirements.txt}, tài khoản CoreIOT).
+}
+\todo{Viết nội dung Mục 6.2}
+
+\section{Cài đặt và cấu hình}
+\writeguide{
+Hướng dẫn từng bước: clone repo, cài đặt thư viện Python, tạo file cấu hình từ file mẫu (\texttt{.env.example}, \texttt{config.example.h}), điền Access Token của Gateway trên CoreIOT, import Dashboard và RuleChain JSON. \textbf{Lưu ý:} Không đưa mật khẩu hoặc token thật lên GitHub.
+}
+\todo{Viết nội dung Mục 6.3}
+
+\section{Biên dịch, nạp và vận hành}
+\begin{lstlisting}[language=bash,caption={Các lệnh mẫu biên dịch, nạp firmware và khởi chạy PC Gateway}]
+# 1. Build and upload firmware for each node (PlatformIO)
+pio run -e grain_node -t upload
+pio run -e outdoor_node -t upload
+pio run -e gateway -t upload
+
+# 2. Install dependencies and start PC Gateway
+cd src/PC_GateWay
+pip install -r requirements.txt
+python main.py
+\end{lstlisting}
+\todo{Cập nhật đúng tên environment trong \texttt{platformio.ini} và lệnh chạy thực tế của \texttt{PC\_GateWay}}

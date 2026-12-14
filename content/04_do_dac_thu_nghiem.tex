@@ -1,0 +1,53 @@
+\chapter{ĐO ĐẠC VÀ THỬ NGHIỆM HỆ THỐNG}
+
+\writeguide[Mục tiêu Chương 4]{
+Chương này \textbf{kiểm chứng các mục tiêu ở Mục 1.3 bằng số liệu thực tế}, tuyệt đối không chỉ viết ``hệ thống hoạt động tốt''. Mỗi phép đo nên lặp lại nhiều lần (ví dụ $N = 20$ hoặc $30$ lần) và ghi rõ giá trị Trung bình, Min, Max.
+}
+
+\section{Môi trường và kịch bản thử nghiệm}
+\writeguide{
+Mô tả không gian thử nghiệm (khoảng cách giữa \texttt{grain\_node}, \texttt{outdoor\_node} và \texttt{EspNow\_node}, vật cản tường/vách, điều kiện mạng Wi-Fi/4G) và liệt kê các kịch bản kiểm thử:
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{Kịch bản 1 (TV1):} Truyền nhận ESP-NOW ở các khoảng cách khác nhau (5 m, 15 m, 30 m có vật cản) và kiểm tra lọc trùng sequence.
+    \item \textbf{Kịch bản 2 (TV2):} Ngắt kết nối Internet trên PC Gateway trong 5--10 phút, sau đó kết nối lại để kiểm chứng hàng đợi lưu đệm (store-and-forward) và gửi bù dữ liệu không mất gói.
+    \item \textbf{Kịch bản 3 (TV2 \& TV3):} Tạo tình huống nhiệt độ khối hạt hoặc độ ẩm vượt ngưỡng để kiểm tra suy luận Edge AI, tự động bật quạt, RuleChain và Notification trên CoreIOT.
+    \item \textbf{Kịch bản 4 (TV1 \& TV3):} Thực hiện cập nhật firmware OTA từ CoreIOT xuống \texttt{grain\_node} và đo thời gian hoàn tất, kiểm tra phiên bản mới.
+\end{itemize}
+}
+\todo{Viết nội dung Mục 4.1}
+
+\section{Kết quả đo đạc}
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\caption{Tổng hợp kết quả đo đạc hệ thống Smart Warehouse}
+\begin{tabularx}{\textwidth}{|C{0.8cm}|L|C{1.5cm}|C{1.3cm}|C{1.8cm}|C{1.6cm}|}
+\hline
+\textbf{STT} & \textbf{Chỉ số đo} & \textbf{Số lần} & \textbf{TB} & \textbf{Min / Max} & \textbf{Mục tiêu} \\
+\hline
+1 & Độ trễ cảm biến $\rightarrow$ Dashboard CoreIOT (ms) & \todo{30} & \todo{...} & \todo{... / ...} & $< 2000$ \\
+\hline
+2 & Độ trễ lệnh điều khiển Dashboard $\rightarrow$ Quạt (ms) & \todo{20} & \todo{...} & \todo{... / ...} & $< 1500$ \\
+\hline
+3 & Tỉ lệ mất gói ESP-NOW ở khoảng cách thử nghiệm (\%) & \todo{100 gói} & \todo{...} & \todo{...} & $< 2\%$ \\
+\hline
+4 & Độ chính xác mô hình Edge AI (\%) & \todo{...} & \todo{...} & \todo{--} & $> 90\%$ \\
+\hline
+5 & Thời gian suy luận Edge AI trên PC Gateway (ms) & \todo{50} & \todo{...} & \todo{... / ...} & $< 50$ \\
+\hline
+6 & Tỉ lệ dữ liệu gửi bù thành công sau mất mạng (\%) & \todo{3 lần} & \todo{100\%} & \todo{--} & $100\%$ \\
+\hline
+7 & Thời gian cập nhật firmware OTA cho node (s) & \todo{3} & \todo{...} & \todo{... / ...} & $< 120$ \\
+\hline
+\end{tabularx}
+\end{table}
+
+\placeholderfig{Biểu đồ độ trễ đầu-cuối hoặc biểu đồ dữ liệu theo thời gian thực}{Biểu đồ kết quả đo đạc và thử nghiệm hệ thống}
+
+\section{Đánh giá}
+\writeguide{
+So sánh kết quả thực tế với các mục tiêu ở Mục 1.3; giải thích nguyên nhân nếu có chỉ số chưa đạt hoặc dao động lớn (ví dụ: nhiễu Wi-Fi/ESP-NOW cùng băng tần 2.4 GHz, độ trễ mạng Internet), cùng các lỗi gặp phải khi tích hợp và cách nhóm đã khắc phục.
+}
+\todo{Viết nội dung Mục 4.3}
