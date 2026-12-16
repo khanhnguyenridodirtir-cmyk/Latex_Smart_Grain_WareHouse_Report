@@ -1,33 +1,253 @@
 \chapter{PHÂN TÍCH HỆ THỐNG}
+\label{chap:phan-tich-he-thong}
 
 \writeguide[Mục tiêu Chương 2]{
-Chương này chuyển hóa các tính năng \texttt{F01--F09} ở Chương 1 thành \textbf{kiến trúc hệ thống} và \textbf{quyết định lựa chọn công nghệ}, ánh xạ trực tiếp vào thang điểm \texttt{T01--T15}, \texttt{N01--N07}. Thể hiện rõ \textbf{tư duy thiết kế kỹ thuật}: tại sao chọn kiến trúc nhiều tầng này thay vì cho mọi node nối Wi-Fi trực tiếp?
+Chương này chuyển hóa các tính năng \texttt{F01--F10} ở Chương 1 thành \textbf{kiến trúc hệ thống} và \textbf{quyết định lựa chọn công nghệ}, ánh xạ trực tiếp vào thang điểm \texttt{T01--T15}, \texttt{N01--N07}. Thể hiện rõ \textbf{tư duy thiết kế kỹ thuật}: tại sao chọn kiến trúc nhiều tầng này thay vì cho mọi node nối Wi-Fi trực tiếp?
 }
 
 \section{Kiến trúc tổng thể}
-\writeguide{
+\label{sec:kien-truc-tong-the}
+
+Hệ thống Smart Warehouse được thiết kế theo mô hình IoT phân tầng kết hợp xử lý tại biên (Edge Computing), tách biệt lớp thu thập dữ liệu trong kho khỏi lớp phân tích thông minh và nền tảng đám mây. Toàn bộ hệ thống gồm 5 thành phần chính liên kết thành hai luồng trao đổi thông tin khép kín: luồng dữ liệu cảm biến và xác nhận đi từ các nút lên máy chủ, cùng luồng lệnh điều khiển và cập nhật phần mềm đi theo chiều ngược lại (Hình~\ref{fig:kien-truc-tong-the}).
+
+\begin{enumerate}[leftmargin=*,nosep]
+    \item \textbf{Node trong kho (\texttt{grain\_node}):} Đặt tại khu vực lưu trữ hạt trong silo, có nhiệm vụ đo nhiệt độ và độ ẩm không khí, nhiệt độ bên trong khối lương thực và chất lượng không khí; đồng thời tiếp nhận lệnh điều khiển quạt thông gió và cập nhật phần mềm từ xa.
+    \item \textbf{Node ngoài kho (\texttt{outdoor\_node}):} Đặt bên ngoài khu vực kho để đo nhiệt độ và độ ẩm môi trường tự nhiên qua giao tiếp công nghiệp Modbus RS485 (\texttt{T02}), cung cấp dữ liệu tham chiếu giúp hệ thống đánh giá sự phù hợp trước khi thông gió.
+    \item \textbf{ESP32 Gateway (\texttt{EspNow\_node}):} Đóng vai trò cầu nối trung chuyển giữa mạng không dây tầm ngắn của các nút cảm biến (giao thức ESP-NOW, \texttt{T06}) và máy tính xử lý biên qua kết nối USB Serial.
+    \item \textbf{PC Gateway (\texttt{PC\_GateWay}):} Là tầng xử lý tại biên (\texttt{T08}), đảm nhận tiếp nhận và chuẩn hóa dữ liệu, lưu trữ đệm cục bộ khi mất mạng, chạy mô hình Edge AI (\texttt{T09}) để đánh giá nguy cơ nấm mốc và đề xuất điều khiển quạt, cung cấp giao diện giám sát tại chỗ (\texttt{T10}, \texttt{N06}) và đồng bộ hai chiều với đám mây.
+    \item \textbf{CoreIoT Cloud:} Đóng vai trò nền tảng quản lý tập trung từ xa (\texttt{T11--T15}), hỗ trợ hiển thị dashboard thời gian thực (\texttt{T11}), thiết lập RuleChain xử lý thông minh (\texttt{T12}), gửi cảnh báo vượt ngưỡng (\texttt{T13}), điều phối cập nhật firmware OTA (\texttt{T14}) và đồng bộ trạng thái liên thông với Gateway cục bộ (\texttt{T15}).
+\end{enumerate}
+
+So với phương án cho từng nút cảm biến kết nối Wi-Fi trực tiếp lên đám mây, kiến trúc phân tầng qua Gateway mang lại ba lợi thế thiết kế rõ rệt cho bài toán kho silo:
 \begin{itemize}[leftmargin=*,nosep]
-    \item Vẽ sơ đồ khối 5 thành phần: \texttt{grain\_node} \& \texttt{outdoor\_node} $\xrightarrow{\text{ESP-NOW}}$ \texttt{EspNow\_node} $\xrightarrow{\text{USB Serial (JSON Lines)}}$ \texttt{PC\_GateWay} $\xrightarrow{\text{MQTT/HTTPS}}$ CoreIOT Server, cùng luồng điều khiển ngược lại.
-    \item Giải thích lý do chọn \textbf{mô hình qua IoT Gateway kết hợp}: các node cảm biến trong kho kín/sâu không cần kết nối Wi-Fi trực tiếp (tiết kiệm năng lượng, giảm phụ thuộc router); PC Gateway gánh phần lưu đệm mất mạng, chạy Edge AI và làm cầu nối đồng bộ lên CoreIOT.
+    \item Độ tin cậy truyền thông và tiết kiệm năng lượng: kết cấu silo kín dễ làm suy hao tín hiệu Wi-Fi, trong khi ESP-NOW truyền trực tiếp ngang hàng với gói tin gọn nhẹ, không phụ thuộc vùng phủ router Wi-Fi tại từng khu vực kho.
+    \item Khả năng vận hành độc lập khi mất Internet: PC Gateway đóng vai trò vùng đệm tại chỗ để lưu trữ dữ liệu và tiếp tục suy luận Edge AI điều khiển quạt an toàn, tránh phụ thuộc hoàn toàn vào đám mây ở khu vực nông nghiệp.
+    \item Tách biệt bài toán nặng khỏi vi điều khiển: toàn bộ tác vụ lưu lịch sử, chạy mô hình AI, đồng bộ hai chiều và chia mảnh OTA được dồn lên PC Gateway, giúp firmware trên các nút cảm biến đơn giản, ổn định và dễ mở rộng thêm nút mới.
 \end{itemize}
-}
-\placeholderfig{Sơ đồ kiến trúc tổng thể 5 thành phần và 2 luồng Telemetry / Command}{Sơ đồ kiến trúc tổng thể hệ thống Smart Warehouse}
+
+\begin{figure}[H]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[
+        node distance=1.3cm and 1.6cm,
+        >=Stealth,
+        font=\small,
+        block/.style={
+            draw=hcmutblue!80!black,
+            fill=blue!4,
+            rounded corners=4pt,
+            thick,
+            minimum width=3.5cm,
+            minimum height=1.8cm,
+            align=center,
+            inner sep=6pt
+        },
+        gwblock/.style={
+            draw=orange!80!black,
+            fill=orange!6,
+            rounded corners=4pt,
+            thick,
+            minimum width=3.3cm,
+            minimum height=2.2cm,
+            align=center,
+            inner sep=6pt
+        },
+        pcblock/.style={
+            draw=teal!80!black,
+            fill=teal!5,
+            rounded corners=4pt,
+            thick,
+            minimum width=3.8cm,
+            minimum height=2.6cm,
+            align=center,
+            inner sep=6pt
+        },
+        cloudblock/.style={
+            draw=violet!80!black,
+            fill=violet!5,
+            rounded corners=4pt,
+            thick,
+            minimum width=3.4cm,
+            minimum height=2.2cm,
+            align=center,
+            inner sep=6pt
+        },
+        layer/.style={
+            draw=gray!50,
+            dashed,
+            rounded corners=5pt,
+            inner sep=8pt
+        },
+        dataarrow/.style={->, thick, draw=hcmutblue!85!black},
+        cmdarrow/.style={->, thick, dashed, draw=red!75!black}
+    ]
+        % Nodes
+        \node[block] (grain) {\textbf{Node trong kho}\\(\texttt{grain\_node})\\[3pt]\footnotesize Nhiệt độ, độ ẩm, khí\\[-1pt]\footnotesize Nhiệt độ khối hạt, Quạt};
+        \node[block, below=1.0cm of grain] (outdoor) {\textbf{Node ngoài kho}\\(\texttt{outdoor\_node})\\[3pt]\footnotesize Nhiệt độ \& độ ẩm\\[-1pt]\footnotesize môi trường ngoài};
+
+        \path (grain.east) -- (outdoor.east) coordinate[midway] (leftmid);
+        \node[gwblock, right=1.8cm of leftmid] (espnow) {\textbf{ESP32 Gateway}\\(\texttt{EspNow\_node})\\[3pt]\footnotesize Cầu nối ESP-NOW\\[-1pt]\footnotesize $\leftrightarrow$ USB Serial};
+
+        \node[pcblock, right=1.9cm of espnow] (pc) {\textbf{PC Gateway}\\(\texttt{PC\_GateWay})\\[3pt]\footnotesize Chuẩn hóa \& Lưu đệm\\[-1pt]\footnotesize Edge AI \& Phân quyền\\[-1pt]\footnotesize Local Web Dashboard};
+
+        \node[cloudblock, right=1.8cm of pc] (cloud) {\textbf{CoreIoT Cloud}\\(\texttt{app.coreiot.io})\\[3pt]\footnotesize Dashboard tập trung\\[-1pt]\footnotesize RuleChain \& Cảnh báo\\[-1pt]\footnotesize Điều khiển RPC \& OTA};
+
+        % Arrows: Telemetry (solid blue) and Command/OTA (dashed red)
+        \draw[dataarrow] ([yshift=4pt]grain.east) -- node[above, sloped, font=\scriptsize] {ESP-NOW} ([yshift=10pt]espnow.west);
+        \draw[cmdarrow] ([yshift=2pt]espnow.west) -- ([yshift=-4pt]grain.east);
+
+        \draw[dataarrow] ([yshift=4pt]outdoor.east) -- node[below, sloped, font=\scriptsize] {ESP-NOW} ([yshift=-10pt]espnow.west);
+        \draw[cmdarrow] ([yshift=-18pt]espnow.west) -- ([yshift=-4pt]outdoor.east);
+
+        \draw[dataarrow] ([yshift=5pt]espnow.east) -- node[above, font=\scriptsize, align=center] {USB Serial\\(JSON Lines)} ([yshift=5pt]pc.west);
+        \draw[cmdarrow] ([yshift=-5pt]pc.west) -- ([yshift=-5pt]espnow.east);
+
+        \draw[dataarrow] ([yshift=5pt]pc.east) -- node[above, font=\scriptsize, align=center] {MQTT\\Gateway API} ([yshift=5pt]cloud.west);
+        \draw[cmdarrow] ([yshift=-5pt]cloud.west) -- ([yshift=-5pt]pc.east);
+
+        % Legend
+        \node[below=0.7cm of outdoor.south west, anchor=west, font=\scriptsize] (leg1) {};
+        \draw[dataarrow] (leg1.east) -- ++(0.9,0) node[right, font=\scriptsize, text=black] {Luồng dữ liệu cảm biến \& xác nhận (Telemetry / ACK)};
+        \draw[cmdarrow] ([xshift=7.8cm]leg1.east) -- ++(0.9,0) node[right, font=\scriptsize, text=black] {Luồng lệnh điều khiển \& nạp firmware (Command / OTA)};
+    \end{tikzpicture}%
+    }
+    \caption{Sơ đồ kiến trúc tổng thể hệ thống Smart Warehouse}
+    \label{fig:kien-truc-tong-the}
+\end{figure}
 
 \section{Phân rã chức năng}
-\writeguide{
-Phân rã các tính năng \texttt{F01--F09} thành cây chức năng con (Thu thập $\rightarrow$ Truyền cục bộ $\rightarrow$ Xử lý biên \& Lưu đệm $\rightarrow$ Đồng bộ Cloud $\rightarrow$ Hiển thị \& Cảnh báo $\rightarrow$ Điều khiển \& OTA).
-}
-\placeholderfig{Sơ đồ phân rã chức năng (Functional Decomposition)}{Sơ đồ phân rã chức năng hệ thống}
+\label{sec:phan-ra-chuc-nang}
+
+Từ tập tính năng \texttt{F01--F10} ở Chương~1, hệ thống được phân rã theo vòng đời xử lý dữ liệu khép kín thành 6 nhóm chức năng ở mức thiết kế (Hình~\ref{fig:phan-ra-chuc-nang}), gắn trực tiếp với các tiêu chí công nghệ \texttt{T02}, \texttt{T06}, \texttt{T08--T15} và \texttt{N06}:
+
+\begin{enumerate}[leftmargin=*,nosep]
+    \item \textbf{Thu thập dữ liệu và chấp hành tại nút cảm biến (\texttt{F01}, \texttt{F02} -- \texttt{T02}):} Định kỳ lấy mẫu các thông số môi trường trong kho, nhiệt độ khối hạt và điều kiện ngoài kho qua cảm biến Modbus RS485; đồng thời tiếp nhận và thực thi lệnh bật/tắt quạt thông gió theo thời lượng cấu hình an toàn.
+    \item \textbf{Truyền thông không dây và chuyển tiếp cổng nối tiếp (\texttt{F03}, \texttt{F10} -- \texttt{T06}):} Tiếp nhận bản tin từ các nút cảm biến qua mạng ESP-NOW, kiểm tra tính toàn vẹn, lọc trùng và chuyển tiếp dữ liệu lên máy tính xử lý biên theo cơ chế hàng đợi; ở chiều ngược lại, định tuyến lệnh điều khiển xuống đúng nút đích.
+    \item \textbf{Tiếp nhận, chuẩn hóa và lưu trữ tại biên (\texttt{F04} -- \texttt{T08}):} Kiểm tra định dạng, chuẩn hóa dữ liệu đầu vào, theo dõi trạng thái hoạt động của từng nút và lưu trữ đệm cục bộ nhằm tránh mất dữ liệu khi gián đoạn kết nối Internet.
+    \item \textbf{Phân tích Edge AI và điều phối điều khiển (\texttt{F05} -- \texttt{T09}):} Đánh giá nguy cơ ẩm mốc, mức độ an toàn bảo quản dựa trên dữ liệu trong và ngoài kho; kết hợp cơ chế phân quyền giữa chế độ tự động và thủ công để đưa ra quyết định điều khiển quạt hợp lý kèm xác nhận phản hồi.
+    \item \textbf{Giám sát cục bộ và đồng bộ đám mây (\texttt{F06--F08} -- \texttt{T10--T13}, \texttt{T15}, \texttt{N06}):} Cung cấp giao diện theo dõi, điều khiển và ghi nhận sự kiện trực tiếp tại chỗ; đồng thời đồng bộ hai chiều dữ liệu, trạng thái thiết bị, cảnh báo vượt ngưỡng và lệnh điều khiển từ xa qua nền tảng CoreIoT.
+    \item \textbf{Cập nhật firmware từ xa đa chặng (\texttt{F09} -- \texttt{T14}):} Cho phép quản trị viên phát hành bản cập nhật phần mềm từ CoreIoT qua máy tính biên và bộ thu phát không dây tới từng nút cảm biến, kèm kiểm tra toàn vẹn và cập nhật tiến độ thực hiện.
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[
+        >=Stealth,
+        font=\small,
+        root/.style={
+            draw=hcmutblue!90!black,
+            fill=hcmutblue!12,
+            rounded corners=4pt,
+            thick,
+            minimum width=6.4cm,
+            minimum height=0.95cm,
+            align=center,
+            font=\small\bfseries
+        },
+        l1/.style={
+            draw=hcmutblue!80!black,
+            fill=blue!5,
+            rounded corners=3pt,
+            thick,
+            text width=2.55cm,
+            minimum height=1.05cm,
+            align=center,
+            font=\scriptsize\bfseries,
+            inner sep=4pt
+        },
+        l2/.style={
+            draw=gray!70,
+            fill=gray!4,
+            rounded corners=2pt,
+            text width=2.3cm,
+            minimum height=0.72cm,
+            align=left,
+            font=\scriptsize,
+            inner sep=3.5pt
+        },
+        conn/.style={thick, draw=hcmutblue!75!black},
+        subconn/.style={draw=gray!70, thick}
+    ]
+        % Root
+        \node[root] (root) at (0,0) {Hệ thống Smart Warehouse (\texttt{F01--F10})};
+
+        % Bus
+        \draw[conn] (root.south) -- (0,-0.85);
+        \draw[conn] (-7.5,-0.85) -- (7.5,-0.85);
+
+        % Level 1 nodes
+        \node[l1] (f1) at (-7.5,-1.75) {1. Thu thập \&\\Chấp hành\\(\texttt{F01, F02})};
+        \node[l1] (f2) at (-4.5,-1.75) {2. Truyền thông\\cục bộ\\(\texttt{F03, F10})};
+        \node[l1] (f3) at (-1.5,-1.75) {3. Xử lý biên\\\& Lưu trữ\\(\texttt{F04})};
+        \node[l1] (f4) at ( 1.5,-1.75) {4. Edge AI \&\\Điều phối\\(\texttt{F05})};
+        \node[l1] (f5) at ( 4.5,-1.75) {5. Giám sát \&\\CoreIoT\\(\texttt{F06--F08})};
+        \node[l1] (f6) at ( 7.5,-1.75) {6. Cập nhật\\OTA\\(\texttt{F09})};
+
+        \foreach \x/\n in {-7.5/f1, -4.5/f2, -1.5/f3, 1.5/f4, 4.5/f5, 7.5/f6} {
+            \draw[conn] (\x,-0.85) -- (\n.north);
+        }
+
+        % Level 2 leaves (aligned with a left spine under each L1)
+        % Col 1
+        \node[l2, anchor=west] (f1a) at (-8.65,-3.1) {Đo trong kho \& khối hạt};
+        \node[l2, anchor=west] (f1b) at (-8.65,-4.05) {Đo môi trường ngoài kho};
+        \node[l2, anchor=west] (f1c) at (-8.65,-5.0) {Điều khiển quạt an toàn};
+        \draw[subconn] (-8.8,-1.75 |- f1.south) -- (-8.8,-5.0);
+        \foreach \m in {f1a,f1b,f1c} {\draw[subconn] (-8.8,0 |- \m.west) -- (\m.west);}
+
+        % Col 2
+        \node[l2, anchor=west] (f2a) at (-5.65,-3.1) {Thu phát vô tuyến ESP-NOW};
+        \node[l2, anchor=west] (f2b) at (-5.65,-4.05) {Hàng đợi chuyển tiếp Serial};
+        \node[l2, anchor=west] (f2c) at (-5.65,-5.0) {Định tuyến lệnh xuống nút};
+        \draw[subconn] (-5.8,-1.75 |- f2.south) -- (-5.8,-5.0);
+        \foreach \m in {f2a,f2b,f2c} {\draw[subconn] (-5.8,0 |- \m.west) -- (\m.west);}
+
+        % Col 3
+        \node[l2, anchor=west] (f3a) at (-2.65,-3.1) {Kiểm tra \& chuẩn hóa gói};
+        \node[l2, anchor=west] (f3b) at (-2.65,-4.05) {Lưu đệm chống mất mạng};
+        \node[l2, anchor=west] (f3c) at (-2.65,-5.0) {Theo dõi trạng thái nút};
+        \draw[subconn] (-2.8,-1.75 |- f3.south) -- (-2.8,-5.0);
+        \foreach \m in {f3a,f3b,f3c} {\draw[subconn] (-2.8,0 |- \m.west) -- (\m.west);}
+
+        % Col 4
+        \node[l2, anchor=west] (f4a) at ( 0.35,-3.1) {Đánh giá rủi ro nấm mốc};
+        \node[l2, anchor=west] (f4b) at ( 0.35,-4.05) {Phân quyền Auto / Manual};
+        \node[l2, anchor=west] (f4c) at ( 0.35,-5.0) {Phát lệnh \& đối chiếu ACK};
+        \draw[subconn] ( 0.2,-1.75 |- f4.south) -- ( 0.2,-5.0);
+        \foreach \m in {f4a,f4b,f4c} {\draw[subconn] ( 0.2,0 |- \m.west) -- (\m.west);}
+
+        % Col 5
+        \node[l2, anchor=west] (f5a) at ( 3.35,-3.1) {Giao diện web tại chỗ};
+        \node[l2, anchor=west] (f5b) at ( 3.35,-4.05) {Đồng bộ đám mây CoreIoT};
+        \node[l2, anchor=west] (f5c) at ( 3.35,-5.0) {Cảnh báo vượt ngưỡng};
+        \draw[subconn] ( 3.2,-1.75 |- f5.south) -- ( 3.2,-5.0);
+        \foreach \m in {f5a,f5b,f5c} {\draw[subconn] ( 3.2,0 |- \m.west) -- (\m.west);}
+
+        % Col 6
+        \node[l2, anchor=west] (f6a) at ( 6.35,-3.1) {Phân mảnh gói firmware};
+        \node[l2, anchor=west] (f6b) at ( 6.35,-4.05) {Truyền đa chặng tới nút};
+        \node[l2, anchor=west] (f6c) at ( 6.35,-5.0) {Kiểm tra toàn vẹn \& tiến độ};
+        \draw[subconn] ( 6.2,-1.75 |- f6.south) -- ( 6.2,-5.0);
+        \foreach \m in {f6a,f6b,f6c} {\draw[subconn] ( 6.2,0 |- \m.west) -- (\m.west);}
+    \end{tikzpicture}%
+    }
+    \caption{Sơ đồ phân rã chức năng hệ thống Smart Warehouse}
+    \label{fig:phan-ra-chuc-nang}
+\end{figure}
 
 \section{Phân lớp tính năng}
+\label{sec:phan-lop-tinh-nang}
 
 \subsection{Lớp cảm biến và chấp hành}
+\label{subsec:lop-cam-bien-va-chap-hanh}
 \writeguide{
 Trình bày yêu cầu đo (nhiệt độ không khí, độ ẩm, nhiệt độ khối hạt, chất lượng không khí, nhiệt độ/độ ẩm ngoài kho), loại cảm biến sử dụng, giao tiếp phần cứng (I2C/OneWire/ADC/PWM), chu kỳ lấy mẫu và lý do lựa chọn.
 }
 \todo{Viết nội dung Mục 2.3.1}
 
 \subsection{Lớp giao tiếp}
+\label{subsec:lop-giao-tiep}
 \writeguide{
 Phân tích 3 chặng giao tiếp và lý do thiết kế hợp đồng truyền thông:
 \begin{enumerate}[leftmargin=*,nosep]
@@ -39,29 +259,43 @@ Phân tích 3 chặng giao tiếp và lý do thiết kế hợp đồng truyền
 \todo{Viết nội dung Mục 2.3.2}
 
 \subsection{Lớp IoT Gateway}
+\label{subsec:lop-iot-gateway}
 \writeguide{
 Trình bày vai trò của \texttt{PC\_GateWay} (T08, T10, T15): đọc/ghi Serial qua \texttt{Serial\_client}, xác thực schema, lưu đệm hàng đợi cục bộ khi mất Internet, giao diện giám sát--điều khiển local và cơ chế đồng bộ thiết bị con lên CoreIOT.
 }
-\todo{Viết nội dung Mục 2.3.3}
-
+PC Gateway đóng vai trò là nút xử lý trung tâm ở tầng biên (\texttt{T08}, \texttt{T10}, \texttt{T15}, \texttt{N06}), được thiết kế với các chức năng chính sau:
+\begin{itemize}[leftmargin=*,nosep]
+    \item Tiếp nhận dữ liệu telemetry và bản tin xác nhận từ \texttt{EspNow\_node} thông qua kết nối USB Serial.
+    \item Kiểm tra hợp lệ, chuẩn hóa, khử trùng lặp gói tin và theo dõi trạng thái kết nối (\texttt{ONLINE}/\texttt{OFFLINE}) của từng nút cảm biến.
+    \item Lưu trữ dữ liệu cảm biến và nhật ký lệnh tại bộ nhớ cục bộ nhằm làm bộ đệm chống mất dữ liệu khi rớt mạng Internet và phục vụ truy xuất lịch sử.
+    \item Phân quyền điều khiển giữa chế độ tự động (Edge AI) và thủ công (người dùng) theo thời gian giữ cấu hình.
+    \item Đồng bộ dữ liệu hai chiều lên nền tảng CoreIoT; tiếp nhận và chuyển tiếp lệnh điều khiển từ CoreIoT xuống các nút đích.
+    \item Điều phối tiến trình nạp firmware từ xa (OTA): quản lý nguồn firmware, phân mảnh gói tin và đồng bộ tiến độ cập nhật.
+    \item Cung cấp giao diện web cục bộ (Local Dashboard) hỗ trợ giám sát thời gian thực, ghi nhận sự kiện, điều khiển quạt và đồng bộ trạng thái với CoreIoT.
+    \item \todo{Bổ sung đoạn giải thích lý do đặt IoT Gateway trên PC thay vì trên ESP32 và viết diễn giải hoàn chỉnh cho từng ý trên.}
+\end{itemize}
 \subsection{Lớp trí tuệ nhân tạo}
+\label{subsec:lop-tri-tue-nhan-tao}
 \writeguide{
 Trình bày bài toán Edge AI trên PC Gateway (T09): đầu vào (chuỗi nhiệt độ/độ ẩm trong kho, nhiệt độ khối hạt, điều kiện ngoài kho), đầu ra (mức độ rủi ro bảo quản / khuyến nghị bật quạt), lý do đặt AI ở PC Gateway thay vì trên MCU hay thuần trên Cloud.
 }
 \todo{Viết nội dung Mục 2.3.4}
 
 \subsection{Lớp ứng dụng và nền tảng CoreIOT}
+\label{subsec:lop-ung-dung-va-nen-tang-coreiot}
 \writeguide{
 Trình bày thiết kế Device Profile, Template, Dashboard (T11), RuleChain (T12), Notification (T13) và luồng quản lý gói OTA (T14) trên nền tảng CoreIOT.
 }
 \todo{Viết nội dung Mục 2.3.5}
 
 \section{Ánh xạ tính năng -- yếu tố công nghệ}
+\label{sec:anh-xa-tinh-nang-yeu-to-cong-nghe}
 \begin{table}[H]
 \centering
 \small
 \renewcommand{\arraystretch}{1.25}
 \caption{Ánh xạ tính năng với các yếu tố công nghệ}
+\label{tab:anh-xa-tinh-nang-voi-cac-yeu-to-cong-nghe}
 \begin{tabularx}{\textwidth}{|C{1.5cm}|L|C{2.0cm}|P{3.4cm}|}
 \hline
 \textbf{Tính năng} & \textbf{Mô tả ngắn} & \textbf{Mã công nghệ} & \textbf{Thành phần} \\
@@ -84,32 +318,43 @@ F09 & Cập nhật firmware OTA từ CoreIOT xuống node & T14 & CoreIOT $\righ
 \end{table}
 
 \section{Công nghệ mới (nếu có)}
+\label{sec:cong-nghe-moi-neu-co}
 \writeguide{
 Nếu nhóm sử dụng công nghệ ngoài danh sách T01--T15 (ví dụ: SQLite store-and-forward, thuật toán/framework Edge AI cụ thể, FastAPI/PyQt cho local UI), mô tả ngắn gọn nguyên lý và lý do lựa chọn. Nếu không, ghi ``Không sử dụng''.
 }
 \todo{Viết nội dung Mục 2.5 hoặc ghi ``Không sử dụng''}
 
 \section{Danh sách thiết bị phần cứng}
+\label{sec:danh-sach-thiet-bi-phan-cung}
 \begin{table}[H]
 \centering
 \small
 \renewcommand{\arraystretch}{1.25}
 \caption{Danh sách thiết bị phần cứng sử dụng}
+\label{tab:danh-sach-thiet-bi-phan-cung-su-dung}
 \begin{tabularx}{\textwidth}{|C{0.8cm}|L|P{2.8cm}|C{0.8cm}|P{3.6cm}|}
 \hline
 \textbf{STT} & \textbf{Thiết bị / Linh kiện} & \textbf{Giao tiếp} & \textbf{SL} & \textbf{Vai trò} \\
 \hline
-1 & Mạch YoloUNO (ESP32-S3) & Wi-Fi, ESP-NOW, USB & 3 & \texttt{grain\_node}, \texttt{outdoor\_node}, \texttt{EspNow\_node} \\
+1 & Mạch vi điều khiển YoloUNO (ESP32-S3) & ESP-NOW, I2C, 1-Wire, ADC, UART & 2 & Bộ xử lý cho \texttt{grain\_node} và \texttt{outdoor\_node} \\
 \hline
-2 & \todo{Cảm biến nhiệt độ/độ ẩm không khí} & \todo{I2C / ...} & \todo{2} & Đo môi trường trong \& ngoài kho \\
+2 & Mạch vi điều khiển ESP32 DevKit V1 & ESP-NOW, USB Serial, GPIO & 1 & Bộ thu phát trung gian (\texttt{EspNow\_node}) \\
 \hline
-3 & \todo{Cảm biến nhiệt độ khối lương thực} & \todo{OneWire / ...} & \todo{1} & Đo \texttt{temperature\_object} \\
+3 & Cảm biến nhiệt độ và độ ẩm không khí DHT20 & I2C & 1 & Đo nhiệt độ, độ ẩm không khí trong kho \\
 \hline
-4 & \todo{Cảm biến chất lượng không khí} & \todo{ADC / I2C} & \todo{1} & Đo \texttt{air\_quality} \\
+4 & Cảm biến nhiệt độ đầu dò chống nước DS18B20 & 1-Wire & 1 & Đo nhiệt độ bên trong khối lương thực \\
 \hline
-5 & \todo{Quạt DC + module điều khiển/relay} & GPIO / PWM & 1 & Cơ cấu chấp hành thông gió demo \\
+5 & Cảm biến chất lượng không khí MQ-135 (kèm cầu phân áp) & Analog (ADC) & 1 & Theo dõi chất lượng không khí, phát hiện khí/mùi bất thường \\
 \hline
-6 & Máy tính cá nhân (PC Gateway) & USB Serial, Wi-Fi/LAN & 1 & Chạy \texttt{PC\_GateWay} và Edge AI \\
+6 & Cảm biến nhiệt độ và độ ẩm ngoài trời ODR1 (Modbus RS485) & Modbus RTU (RS485) & 1 & Đo nhiệt độ và độ ẩm môi trường ngoài kho \\
+\hline
+7 & Module chuyển đổi giao tiếp UART sang RS485 & UART -- RS485 & 1 & Kết nối cảm biến ngoài kho với \texttt{outdoor\_node} \\
+\hline
+8 & Quạt thông gió DC và Module Mini Relay & GPIO (Digital) & 1 & Cơ cấu chấp hành thông gió demo trên \texttt{grain\_node} \\
+\hline
+9 & Module đèn LED trạng thái 3 màu và Còi cảnh báo Buzzer & GPIO (Digital) & 1 & Báo hiệu trạng thái an toàn/cảnh báo/nguy hiểm tại Gateway \\
+\hline
+10 & Máy tính cá nhân (PC Gateway) & USB Serial, Wi-Fi/LAN & 1 & Chạy \texttt{PC\_GateWay}, Edge AI và đồng bộ CoreIoT \\
 \hline
 \end{tabularx}
 \end{table}
