@@ -19,31 +19,87 @@ Tuy nhiên, việc vận hành và giám sát kho silo theo cách thủ công ho
     \item \textbf{Phụ thuộc kết nối Internet:} Các kho silo thường đặt ở khu vực xa trung tâm có hạ tầng mạng không ổn định; nếu hệ thống chỉ xử lý trên cloud thì khi mất mạng sẽ không thể cảnh báo hay điều khiển thông gió tại chỗ.
 \end{itemize}
 
-Từ các bất cập trên, đề tài tập trung xây dựng hệ thống \textbf{Smart Warehouse} áp dụng cho mô hình kho silo hạt rời, kết hợp thu thập đa điểm (không khí trong kho, khối lương thực và môi trường ngoài kho), xử lý thông minh tại biên (\textit{Edge AI}) kèm lưu đệm khi mất mạng trên \texttt{PC\_GateWay}, và đồng bộ giám sát -- điều khiển từ xa trên nền tảng CoreIOT.
+Từ các bất cập trên, đề tài tập trung xây dựng hệ thống \textbf{Smart Warehouse} áp dụng cho mô hình kho silo hạt rời (minh họa ở Hình~\ref{fig:silo-thuc-te}), kết hợp thu thập đa điểm (không khí trong kho, khối lương thực và môi trường ngoài kho), xử lý thông minh tại biên (\textit{Edge AI}) kèm lưu đệm khi mất mạng trên \texttt{PC\_GateWay}, và đồng bộ giám sát -- điều khiển từ xa trên nền tảng CoreIOT.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=4.5cm,keepaspectratio]{image/ArgicutureGrain.png}
+        \caption{Cụm silo bảo quản ngũ cốc (Nguồn: J. Guynn \cite{img_alabama_silo})}
+        \label{fig:silo-alabama}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=4.5cm,keepaspectratio]{image/Silo.png}
+        \caption{Kho silo hạt nông trại (Nguồn: J. Thacker, CC BY-SA 2.0 \cite{img_grange_silo})}
+        \label{fig:silo-grange}
+    \end{subfigure}
+    \caption{Minh họa mô hình kho silo bảo quản hạt rời trong thực tế}
+    \label{fig:silo-thuc-te}
+\end{figure}
 \section{Các giải pháp liên quan}
 \label{sec:cac-giai-phap-lien-quan}
-\writeguide{
-Khảo sát 2--4 giải pháp/nghiên cứu tương tự (hệ thống giám sát kho truyền thống, giải pháp Wi-Fi trực tiếp lên cloud, giải pháp IoT nông nghiệp thương mại). Tổng hợp thành bảng so sánh (Tiêu chí: Kiến trúc kết nối, Xử lý mất mạng, Đo nhiệt độ khối hạt vs không khí, Edge AI, Chi phí) để làm nổi bật khoảng trống mà nhóm giải quyết.
-}
-\todo{Viết nội dung Mục 1.2 và bảng so sánh}
+
+Để làm rõ khoảng trống công nghệ mà đề tài giải quyết, nhóm tiến hành khảo sát ba hướng tiếp cận phổ biến trong giám sát và bảo quản kho lương thực/silo hiện nay, từ phương pháp truyền thống đến các hệ thống IoT hiện đại.
+
+\subsection*{1.2.1 Giám sát thủ công và thiết bị đo rời tại chỗ}
+
+Tại nhiều kho lưu trữ quy mô nhỏ và vừa, việc kiểm tra điều kiện bảo quản vẫn dựa vào nhân viên đo định kỳ bằng thanh đo nhiệt độ cắm sâu vào khối hạt (như thanh đo Kolb) hoặc lấy mẫu hạt đi sấy và cân đo độ ẩm trong phòng thí nghiệm \cite{nunuparov2019wireless}. Ưu điểm của hướng này là chi phí đầu tư ban đầu thấp và dễ triển khai. Tuy nhiên, phương pháp thủ công không cung cấp dữ liệu liên tục 24/7, khó phát hiện sớm hiện tượng tự phát nhiệt (\textit{hot-spot}) ở sâu bên trong khối hạt và không thể tự động hóa quá trình cảnh báo hay thông gió từ xa \cite{nunuparov2019wireless}.
+
+\subsection*{1.2.2 Hệ thống giám sát silo công nghiệp thương mại}
+
+Trên thị trường hiện có các giải pháp thương mại chuyên dụng cho silo nông sản (như hệ thống cáp cảm biến nhiệt độ, độ ẩm đa tầng kết hợp điều khiển thông gió của OPIsystems hay BinMaster \cite{opisystems,binmaster}). Các hệ thống này sử dụng cảm biến công nghiệp có độ bền cao, đo được nhiều độ sâu trong khối hạt và hoạt động ổn định. Dù vậy, các dây cáp treo trong silo phải chịu lực cơ học lớn khi đổ hạt nên chi phí lắp đặt và bảo trì cao \cite{nunuparov2019wireless}; bên cạnh đó, kiến trúc phần mềm thương mại thường đóng kín, khó tùy biến thuật toán phân tích tại biên (\textit{Edge AI}) hoặc tích hợp linh hoạt thêm các node đo ngoài kho theo nhu cầu riêng.
+
+\subsection*{1.2.3 Các hệ thống giám sát không dây và IoT cho kho hạt}
+
+Để khắc phục nhược điểm đi dây cáp trong khối hạt, một số nghiên cứu đề xuất mạng cảm biến không dây cục bộ, tiêu biểu như hệ thống QCONTROL của Nunuparov \textit{et al.} sử dụng cảm biến không dây tần số 433.92~MHz truyền về radio hub rồi chuyển qua TCP/IP tới máy chủ cục bộ để giám sát và điều khiển relay quạt \cite{nunuparov2019wireless}. Hướng này giúp loại bỏ cáp treo trong silo, nhưng vẫn hoạt động thuần cục bộ trên máy chủ tại chỗ, chưa tích hợp nền tảng Cloud IoT để giám sát đa nơi, chưa có cơ chế cập nhật firmware OTA từ xa, và chưa kết hợp \textit{Edge AI} cùng cảm biến môi trường ngoài kho. Ở chiều ngược lại, các mô hình IoT phổ thông dùng Wi-Fi đẩy thẳng dữ liệu lên Cloud lại dễ suy hao tín hiệu trong silo kín, tốn năng lượng và phụ thuộc hoàn toàn vào kết nối Internet khi cần xử lý hoặc điều khiển tại chỗ.
+
+\subsection*{1.2.4 Tổng hợp và so sánh}
+Bảng~\ref{tab:so-sanh-giai-phap} tổng hợp các đặc điểm chính của ba hướng tiếp cận trên so với hệ thống \textbf{Smart Warehouse} mà nhóm đề xuất.
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\caption{So sánh các giải pháp giám sát kho lương thực liên quan}
+\label{tab:so-sanh-giai-phap}
+\begin{tabularx}{\textwidth}{|P{2.8cm}|P{2.4cm}|C{2.0cm}|C{2.0cm}|C{1.7cm}|L|}
+\hline
+\textbf{Giải pháp} & \textbf{Kiến trúc kết nối} & \textbf{Đo khối hạt \& ngoài kho} & \textbf{Lưu đệm mất mạng} & \textbf{Edge AI} & \textbf{Chi phí \& Tùy biến} \\
+\hline
+Thủ công / đo rời & Không kết nối & Hạn chế & Không & Không & Rất thấp; không tự động hóa \\
+\hline
+Silo công nghiệp thương mại & Cáp treo / PLC công nghiệp & Có (chủ yếu trong silo) & Tùy hệ thống & Hiếm / đóng kín & Chi phí cao; khó tùy biến AI \\
+\hline
+Không dây cục bộ / IoT Wi-Fi & 433~MHz cục bộ hoặc Wi-Fi Cloud & Thường thiếu ngoài kho & Không / hạn chế & Không & Chi phí hợp lý; thiếu Cloud/OTA hoặc phụ thuộc Internet \\
+\hline
+\textbf{Hệ thống đề xuất (Smart Warehouse)} & \textbf{ESP-NOW $\rightarrow$ PC Gateway $\rightarrow$ CoreIOT} & \textbf{Có đủ 3 điểm đo} & \textbf{Có (store-and-forward)} & \textbf{Có (tại biên)} & \textbf{Chi phí hợp lý; mở, hỗ trợ OTA} \\
+\hline
+\end{tabularx}
+\end{table}
+
+Từ Bảng~\ref{tab:so-sanh-giai-phap}, có thể thấy mô hình kết hợp \textbf{ESP-NOW} cho lớp cảm biến, \textbf{PC Gateway} xử lý biên kèm lưu đệm cục bộ và \textbf{CoreIOT} quản lý tập trung giúp khắc phục đồng thời bài toán suy hao mạng trong silo, mất Internet đột xuất và chi phí triển khai.
 
 \section{Mục tiêu đề tài}
 \label{sec:muc-tieu-e-tai}
-\writeguide{
-Nêu mục tiêu tổng quát và các mục tiêu cụ thể, \textbf{đo lường được} (để kiểm chứng lại ở Chương 4):
+
+Mục tiêu tổng quát của đề tài là thiết kế và hiện thực hệ thống giám sát -- điều khiển kho lương thực thông minh (\textbf{Smart Warehouse}) theo mô hình kho silo, có khả năng hoạt động ổn định trong điều kiện hạ tầng mạng hạn chế, tích hợp \textit{Edge AI} tại biên để đánh giá sớm nguy cơ ẩm mốc, suy giảm chất lượng hạt và tự động hóa điều khiển thông gió.
+
+Cụ thể, hệ thống hướng tới các mục tiêu kỹ thuật sau:
 \begin{itemize}[leftmargin=*,nosep]
-    \item Theo dõi đồng thời môi trường trong kho, nhiệt độ khối lương thực (\texttt{grain-01}) và điều kiện ngoài kho (\texttt{outdoor-01}).
-    \item Ra quyết định điều khiển thông gió tại chỗ bằng Edge AI trên PC Gateway trong thời gian thực (ví dụ: độ trễ suy luận $< \dots$ ms), hoạt động ổn định ngay cả khi mất Internet nhờ hàng đợi lưu đệm.
-    \item Đồng bộ dữ liệu, cảnh báo và điều khiển từ xa qua CoreIOT (độ trễ đầu--cuối $< \dots$ s, tỉ lệ mất gói ESP-NOW $< \dots$\%, hỗ trợ cập nhật OTA từ xa).
+    \item \textbf{Giám sát đa điểm theo thời gian thực:} Thu thập đồng bộ thông số môi trường trong kho, nhiệt độ khối lương thực (\texttt{grain-01}) và điều kiện ngoài kho (\texttt{outdoor-01}) theo chu kỳ cấu hình.
+    \item \textbf{Truyền thông không dây tiết kiệm chi phí hạ tầng:} Sử dụng giao thức \textbf{ESP-NOW} giữa các node cảm biến và ESP32 Gateway thay vì phủ sóng Wi-Fi cho toàn bộ khu vực kho rộng hoặc vùng nông thôn thiếu hạ tầng mạng, đảm bảo truyền dữ liệu tin cậy kèm cơ chế lọc trùng và xác nhận lệnh.
+    \item \textbf{Xử lý thông minh tại biên và hoạt động khi mất Internet:} Triển khai \texttt{PC\_GateWay} thực hiện lưu đệm cục bộ (\textit{store-and-forward}) khi rớt mạng và chạy mô hình \textit{Edge AI} để đánh giá rủi ro bảo quản, tự động đề xuất hoặc kích hoạt quạt thông gió tại chỗ.
+    \item \textbf{Quản lý tập trung và cập nhật OTA từ xa:} Đồng bộ telemetry, cảnh báo và điều khiển RPC qua nền tảng \textbf{CoreIOT}; đồng thời hiện thực cơ chế cập nhật firmware \textbf{OTA} qua nhiều chặng (\textit{CoreIOT $\rightarrow$ PC\_GateWay $\rightarrow$ EspNow\_node $\rightarrow$ Node}) ngay cả khi các node cảm biến không kết nối Wi-Fi trực tiếp.
+    \item \textbf{Thiết kế theo hướng mô-đun và dễ mở rộng:} Chuẩn hóa giao thức bản tin (JSON Lines, hợp đồng lệnh trừu tượng) để sẵn sàng bổ sung thêm node cảm biến hoặc tách riêng node chấp hành ở các phiên bản triển khai lớn hơn.
 \end{itemize}
-}
-\todo{Viết nội dung Mục 1.3}
 
 \section{Đề xuất tính năng hệ thống}
 \label{sec:e-xuat-tinh-nang-he-thong}
-\writeguide{
-Đây là phần quan trọng nhất của Chương 1. Liệt kê toàn bộ tính năng với mã định danh \texttt{F01}, \texttt{F02}... rõ ràng, cụ thể, kiểm chứng được để tham chiếu xuyên suốt Chương 2, 3, 4, 5.
-}
+
+Từ các mục tiêu đã đặt ra, nhóm xác định tập tính năng của hệ thống \textbf{Smart Warehouse} gồm 10 tính năng từ \texttt{F01} đến \texttt{F10} như trình bày trong Bảng~\ref{tab:danh-sach-tinh-nang-e-xuat-cua-he-thong-smart-warehouse}. Các mã định danh này được sử dụng xuyên suốt từ Chương~2 đến Chương~5 để làm cơ sở thiết kế kiến trúc, hiện thực và đánh giá mức độ hoàn thành của hệ thống.
 
 \begin{table}[H]
 \centering
@@ -73,20 +129,29 @@ F08 & Dashboard trực quan, RuleChain thông minh và gửi notification cảnh
 \hline
 F09 & Cập nhật firmware từ xa (OTA) từ CoreIOT qua PC Gateway xuống ESP32 Gateway và tới node đích theo từng chunk. & CoreIOT $\rightarrow$ Node & Mở rộng \\
 \hline
+F10 & Nâng cấp luồng nhận gói ESP-NOW và chuyển tiếp Serial theo mô hình Producer--Consumer (hàng đợi trung gian), giúp thu nhận đồng thời nhiều gói tin khi mở rộng số lượng node và ghi liên tục lên PC Gateway nhằm tối ưu hiệu suất cổng Serial. & \texttt{EspNow\_node} & Mở rộng \\
+\hline
 \end{tabularx}
 \end{table}
 
 \section{Phạm vi và giới hạn}
 \label{sec:pham-vi-va-gioi-han}
-\writeguide{
-Nêu rõ phạm vi demo (theo \texttt{Readme.md}):
+
+Trong khuôn khổ đồ án môn học, hệ thống được xây dựng và kiểm chứng theo phạm vi thử nghiệm sau:
 \begin{itemize}[leftmargin=*,nosep]
-    \item Do giới hạn ngân sách, cơ cấu chấp hành (quạt demo) được tích hợp chung vào \texttt{grain\_node} thay vì tách node riêng, nhưng giao thức lệnh vẫn giữ giao diện trừu tượng để tách thành actuator node độc lập ở phiên bản sau.
-    \item Thử nghiệm trong quy mô phòng thí nghiệm/mô hình kho thu nhỏ; chưa xét đến bài toán tối ưu nguồn pin năng lượng mặt trời dài hạn.
+    \item \textbf{Tích hợp cơ cấu chấp hành trên node cảm biến:} Do giới hạn ngân sách phần cứng, quạt thông gió demo được tích hợp chung vào \texttt{grain\_node} thay vì tách thành một node chấp hành độc lập. Tuy nhiên, hợp đồng bản tin điều khiển (\texttt{target\_node\_id}, \texttt{action: fan.set}) vẫn được trừu tượng hóa để có thể tách thành actuator node riêng ở phiên bản triển khai thực tế mà không phải thay đổi kiến trúc \texttt{PC\_GateWay} hay CoreIOT.
+    \item \textbf{Quy mô mô hình thử nghiệm:} Hệ thống được triển khai trên mô hình kho silo thu nhỏ trong điều kiện phòng thí nghiệm với cấu hình tiêu biểu gồm 1 node trong kho (\texttt{grain-01}), 1 node ngoài kho (\texttt{outdoor-01}) và 1 bộ thu phát ESP32 Gateway (\texttt{EspNow\_node}).
+    \item \textbf{Giới hạn về nguồn năng lượng và thiết bị công nghiệp:} Đề tài tập trung giải quyết bài toán truyền thông không dây, xử lý biên và đồng bộ giám sát -- OTA; chưa đi sâu tối ưu hóa bài toán tiêu thụ năng lượng dài hạn bằng pin/năng lượng mặt trời hoặc sử dụng các đầu dò cáp công nghiệp cỡ lớn.
 \end{itemize}
-}
-\todo{Viết nội dung Mục 1.5}
 
 \section{Cấu trúc báo cáo}
 \label{sec:cau-truc-bao-cao}
-\todo{Tóm tắt ngắn gọn nội dung từ Chương 2 đến Chương 6 trong 1 đoạn văn.}
+
+Ngoài Chương~1 giới thiệu tổng quan bài toán, các chương tiếp theo của báo cáo được tổ chức như sau:
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{Chương 2 -- Phân tích hệ thống:} Trình bày kiến trúc tổng thể 5 thành phần, phân rã chức năng, thiết kế giao thức truyền thông đa chặng và bảng ánh xạ từ tính năng \texttt{F01--F09} sang các yếu tố công nghệ.
+    \item \textbf{Chương 3 -- Hiện thực hệ thống:} Mô tả chi tiết quá trình triển khai phần cứng và firmware cho các node ESP32, phần mềm \texttt{PC\_GateWay} cùng mô hình Edge AI, và cấu hình nền tảng CoreIOT (Dashboard, RuleChain, OTA).
+    \item \textbf{Chương 4 -- Đo đạc và thử nghiệm:} Thiết lập các kịch bản kiểm thử truyền thông ESP-NOW, cơ chế lưu đệm khi mất Internet, đánh giá độ chính xác mô hình Edge AI và phân tích kết quả đo thực tế.
+    \item \textbf{Chương 5 -- Kết luận và hướng mở rộng:} Tổng kết kết quả đạt được đối chiếu với tập tính năng đề xuất, nhìn nhận các hạn chế còn tồn tại và đề xuất hướng phát triển trong tương lai.
+    \item \textbf{Chương 6 -- Hướng dẫn sử dụng:} Cung cấp quy trình cài đặt môi trường, nạp firmware, cấu hình CoreIOT và vận hành hệ thống hoàn chỉnh.
+\end{itemize}
