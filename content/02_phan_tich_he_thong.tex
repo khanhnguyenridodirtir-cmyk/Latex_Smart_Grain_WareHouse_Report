@@ -260,9 +260,6 @@ Phân tích 3 chặng giao tiếp và lý do thiết kế hợp đồng truyền
 
 \subsection{Lớp IoT Gateway}
 \label{subsec:lop-iot-gateway}
-\writeguide{
-Trình bày vai trò của \texttt{PC\_GateWay} (T08, T10, T15): đọc/ghi Serial qua \texttt{Serial\_client}, xác thực schema, lưu đệm hàng đợi cục bộ khi mất Internet, giao diện giám sát--điều khiển local và cơ chế đồng bộ thiết bị con lên CoreIOT.
-}
 PC Gateway đóng vai trò là nút xử lý trung tâm ở tầng biên (\texttt{T08}, \texttt{T10}, \texttt{T15}, \texttt{N06}), được thiết kế với các chức năng chính sau:
 \begin{itemize}[leftmargin=*,nosep]
     \item Tiếp nhận dữ liệu telemetry và bản tin xác nhận từ \texttt{EspNow\_node} thông qua kết nối USB Serial.
@@ -272,15 +269,25 @@ PC Gateway đóng vai trò là nút xử lý trung tâm ở tầng biên (\textt
     \item Đồng bộ dữ liệu hai chiều lên nền tảng CoreIoT; tiếp nhận và chuyển tiếp lệnh điều khiển từ CoreIoT xuống các nút đích.
     \item Điều phối tiến trình nạp firmware từ xa (OTA): quản lý nguồn firmware, phân mảnh gói tin và đồng bộ tiến độ cập nhật.
     \item Cung cấp giao diện web cục bộ (Local Dashboard) hỗ trợ giám sát thời gian thực, ghi nhận sự kiện, điều khiển quạt và đồng bộ trạng thái với CoreIoT.
-    \item \todo{Bổ sung đoạn giải thích lý do đặt IoT Gateway trên PC thay vì trên ESP32 và viết diễn giải hoàn chỉnh cho từng ý trên.}
+\end{itemize}
+Việc lựa chọn triển khai IoT Gateway trên \textbf{PC} thay vì dùng trực tiếp vi điều khiển (\textbf{ESP32}) hoặc máy tính nhúng (\textbf{Raspberry Pi}) dựa trên các cân nhắc thiết kế sau:
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{So với vi điều khiển ESP32 (khả năng mở rộng và xử lý):} Các vi điều khiển có dung lượng RAM và năng lực tính toán hạn chế; nếu vừa phải thu phát ESP-NOW cho nhiều nút cảm biến, vừa phải lưu đệm dữ liệu mất mạng, chạy mô hình AI và đồng bộ CoreIoT sẽ dễ quá tải khi mở rộng hệ thống.
+    \item \textbf{Chuyên biệt hóa vai trò từng tầng:} Tách \texttt{EspNow\_node} thành trạm trung chuyển chuyên lắng nghe và chuyển tiếp gói tin giúp firmware trên ESP32 gọn nhẹ, ổn định và dễ bảo trì, thay vì gánh cả logic xử lý và kết nối đám mây.
+    \item \textbf{Không gian cho Edge AI và Local Dashboard:} PC có tài nguyên phần cứng dồi dào cùng màn hình hiển thị trực tiếp, rất phù hợp để chạy mô hình AI tại biên (phản ứng tức thời ngay cả khi mất mạng, không phụ thuộc hoàn toàn vào Cloud) và cung cấp giao diện giám sát cục bộ dễ dàng mở rộng tính năng.
 \end{itemize}
 \subsection{Lớp trí tuệ nhân tạo}
 \label{subsec:lop-tri-tue-nhan-tao}
-\writeguide{
-Trình bày bài toán Edge AI trên PC Gateway (T09): đầu vào (chuỗi nhiệt độ/độ ẩm trong kho, nhiệt độ khối hạt, điều kiện ngoài kho), đầu ra (mức độ rủi ro bảo quản / khuyến nghị bật quạt), lý do đặt AI ở PC Gateway thay vì trên MCU hay thuần trên Cloud.
-}
-\todo{Viết nội dung Mục 2.3.4}
 
+Lớp trí tuệ nhân tạo tại biên (\texttt{T09}) được triển khai trên \texttt{PC\_GateWay} nhằm tự động hóa việc đánh giá rủi ro bảo quản và hỗ trợ điều khiển thông gió theo thời gian thực. Ở mức thiết kế, khối AI tiếp nhận đồng thời dữ liệu môi trường bên trong kho (nhiệt độ, độ ẩm không khí, nhiệt độ khối hạt, chất lượng không khí) và dữ liệu tham chiếu từ node ngoài kho, từ đó tính toán thêm các đặc trưng nhiệt động học phục vụ bảo quản hạt như độ ẩm cân bằng, điểm sương và độ ẩm tuyệt đối.
+
+Dựa trên tập đặc trưng này, mô hình học máy thực hiện song song hai nhiệm vụ: phân loại mức nguy cơ nấm mốc (an toàn, cảnh báo, nguy hiểm) và ước lượng số ngày bảo quản an toàn còn lại của khối hạt. Kết quả dự báo được kết hợp với các luật an toàn (so sánh độ ẩm tuyệt đối ngoài trời và trong kho để tránh hút ẩm ngược, kiểm tra ngưỡng quá nhiệt và khoảng thời gian chờ đóng/ngắt) để đề xuất bật hoặc tắt quạt thông gió khi hệ thống đang ở chế độ tự động (\texttt{AUTO}).
+
+Nhóm lựa chọn đặt mô hình AI tại \texttt{PC\_GateWay} thay vì chạy trực tiếp trên vi điều khiển hoặc thuần trên đám mây dựa trên các lý do sau:
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{Phản hồi tức thời và ổn định khi mất Internet:} Dữ liệu được xử lý ngay tại chỗ với độ trễ thấp, giúp hệ thống tiếp tục cảnh báo và điều khiển quạt bảo vệ hạt ngay cả khi kho bị gián đoạn kết nối mạng.
+    \item \textbf{Khả năng tổng hợp đa nguồn so với đặt trên từng node:} Khi đặt tại Gateway, mô hình có thể kết hợp đồng thời dữ liệu từ nhiều node trong kho và node ngoài kho để có cái nhìn toàn diện hơn, đồng thời tài nguyên trên PC đủ dồi dào để chạy mô hình phức tạp hơn và dễ dàng cập nhật lại mô hình mà không cần nạp lại firmware cho các node.
+\end{itemize}
 \subsection{Lớp ứng dụng và nền tảng CoreIOT}
 \label{subsec:lop-ung-dung-va-nen-tang-coreiot}
 \writeguide{
@@ -319,10 +326,14 @@ F09 & Cập nhật firmware OTA từ CoreIOT xuống node & T14 & CoreIOT $\righ
 
 \section{Công nghệ mới (nếu có)}
 \label{sec:cong-nghe-moi-neu-co}
-\writeguide{
-Nếu nhóm sử dụng công nghệ ngoài danh sách T01--T15 (ví dụ: SQLite store-and-forward, thuật toán/framework Edge AI cụ thể, FastAPI/PyQt cho local UI), mô tả ngắn gọn nguyên lý và lý do lựa chọn. Nếu không, ghi ``Không sử dụng''.
-}
-\todo{Viết nội dung Mục 2.5 hoặc ghi ``Không sử dụng''}
+
+Bên cạnh các yếu tố công nghệ cốt lõi trong danh sách \texttt{T01--T15}, hệ thống còn áp dụng một số công nghệ và kỹ thuật bổ trợ ở tầng biên nhằm tăng độ tin cậy và trải nghiệm vận hành:
+
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{Lưu trữ đệm cục bộ bằng SQLite (Store-and-Forward):} Thay vì phụ thuộc hoàn toàn vào cơ sở dữ liệu đám mây hoặc cài đặt hệ quản trị CSDL rời cồng kềnh, \texttt{PC\_GateWay} sử dụng SQLite để lưu trực tiếp lịch sử cảm biến và nhật ký lệnh tại chỗ. Giải pháp này gọn nhẹ, không cần cấu hình phức tạp nhưng vẫn đảm bảo chống mất dữ liệu khi gián đoạn Internet và hỗ trợ truy xuất biểu đồ nhanh.
+    \item \textbf{Kết hợp học máy Random Forest với mô hình nhiệt động học bảo quản hạt:} Trước khi suy luận bằng hai mô hình Random Forest (phân loại nguy cơ nấm mốc và ước lượng số ngày bảo quản an toàn), hệ thống trích xuất các đặc trưng vật lý như độ ẩm cân bằng (EMC theo phương trình Chung--Pfost chuẩn ASABE D245.6), điểm sương và độ ẩm tuyệt đối. Cách tiếp cận này giúp mô hình chạy nhẹ trên CPU của PC mà vẫn bám sát quy luật vật lý của hạt rời.
+    \item \textbf{Giao diện cục bộ thời gian thực với FastAPI và WebSocket (\texttt{N06}):} Sử dụng FastAPI kết hợp kênh truyền hai chiều WebSocket để đẩy tức thời dữ liệu đo, trạng thái nút, kết quả AI, sự kiện cảnh báo và tiến độ OTA lên trình duyệt tại chỗ, giúp giảm độ trễ hiển thị và tải truy vấn so với cơ chế hỏi tuần tự truyền thống.
+\end{itemize}
 
 \section{Danh sách thiết bị phần cứng}
 \label{sec:danh-sach-thiet-bi-phan-cung}
