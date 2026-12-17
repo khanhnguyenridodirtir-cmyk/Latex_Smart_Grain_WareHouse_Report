@@ -307,15 +307,17 @@ Trình bày thiết kế Device Profile, Template, Dashboard (T11), RuleChain (T
 \hline
 \textbf{Tính năng} & \textbf{Mô tả ngắn} & \textbf{Mã công nghệ} & \textbf{Thành phần} \\
 \hline
-F01, F02 & Đo thông số trong/ngoài kho, điều khiển quạt demo & -- & \texttt{grain\_node}, \texttt{outdoor\_node} \\
+F01 & Thu thập thông số trong kho và điều khiển quạt demo & -- & \texttt{grain\_node} \\
 \hline
-F03 & Truyền không dây ESP-NOW và bridge Serial JSON & T06 & \texttt{EspNow\_node} \\
+F02 & Thu thập nhiệt độ, độ ẩm ngoài kho qua ODR1 (Modbus RS485) & T02 & \texttt{outdoor\_node} \\
+\hline
+F03, F10 & Truyền ESP-NOW và cầu nối Serial (Producer--Consumer) & T06 & \texttt{EspNow\_node} \\
 \hline
 F04, F07 & Gateway tổng hợp, lưu đệm và đồng bộ CoreIOT & T08, T15 & \texttt{PC\_GateWay} $\leftrightarrow$ CoreIOT \\
 \hline
 F05 & Edge AI đánh giá rủi ro và điều khiển thông gió & T09 & \texttt{PC\_GateWay} \\
 \hline
-F06 & Giao diện giám sát và điều khiển cục bộ & T10 & \texttt{PC\_GateWay} \\
+F06 & Giao diện giám sát, điều khiển cục bộ và ghi nhận sự kiện & T10, N06 & \texttt{PC\_GateWay} \\
 \hline
 F08 & Dashboard, RuleChain thông minh, Notification & T11, T12, T13 & CoreIOT \\
 \hline

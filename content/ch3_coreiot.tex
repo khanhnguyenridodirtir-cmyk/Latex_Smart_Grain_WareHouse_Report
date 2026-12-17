@@ -50,7 +50,19 @@ Trình bày luồng cập nhật firmware từ xa theo đúng hợp đồng \tex
 \todo{Viết nội dung Mục 3.6.3 và chèn ảnh log OTA}
 
 \section{Các tính năng nâng cao}
-\writeguide{
-Trình bày các tính năng \texttt{N01--N07} nếu nhóm có hiện thực (ví dụ: N06 Dashboard tùy biến phát hiện \& ghi nhận sự kiện). Nếu không thực hiện, ghi rõ: ``Không thực hiện''.
-}
-\todo{Viết nội dung Mục 3.7 hoặc ghi ``Không thực hiện''}
+\label{sec:cac-tinh-nang-nang-cao}
+
+Trong danh sách các tính năng nâng cao \texttt{N01--N07}, nhóm hiện thực tính năng \textbf{N06 -- Giao diện dashboard thiết kế riêng, có khả năng phát hiện và ghi nhận các sự kiện} (các tính năng \texttt{N01--N05} và \texttt{N07} không thực hiện).
+
+\subsection{Thiết kế giao diện tùy biến tại biên}
+\label{subsec:thiet-ke-giao-dien-tuy-bien}
+
+Thay vì chỉ phụ thuộc vào widget có sẵn trên nền tảng đám mây, nhóm tự xây dựng giao diện web thời gian thực bằng \textbf{FastAPI + WebSocket} (tệp tĩnh tại \texttt{app/dashboard/static/}, minh họa ở Hình~\ref{fig:local-dashboard}). Khối \texttt{DashboardTransform} cho phép tự động nhận diện và quản lý danh sách nhiều khu kho (\texttt{grain-*}) cùng trạm ngoài trời (\texttt{outdoor-01}), duy trì bộ đệm lịch sử 120 điểm dữ liệu gần nhất cho mỗi nút để vẽ biểu đồ trực tiếp mà không cần tải lại trang.
+
+\subsection{Khả năng phát hiện và ghi nhận sự kiện}
+\label{subsec:kha-nang-phat-hien-va-ghi-nhan-su-kien}
+
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{Phát hiện sự kiện theo thời gian thực (\textit{Event Detection}):} Giao diện liên kết trực tiếp với \texttt{Dispatcher}, \texttt{HealthMonitor} và \texttt{AIController} để phát hiện tức thời các sự kiện: (1) nút cảm biến chuyển trạng thái \texttt{ONLINE}/\texttt{OFFLINE}; (2) thay đổi mức rủi ro nấm mốc (\texttt{SAFE}/\texttt{WARNING}/\texttt{DANGER}) hoặc cảnh báo quá nhiệt kèm lý do suy luận; (3) chuyển đổi phân quyền \texttt{AUTO}/\texttt{MANUAL} và thay đổi trạng thái quạt; (4) tiến trình nạp firmware OTA (\texttt{ota\_state}, \texttt{ota\_progress}).
+    \item \textbf{Ghi nhận và lưu trữ sự kiện (\textit{Event Recording}):} Toàn bộ lệnh điều khiển, sự kiện chuyển chế độ và trạng thái phản hồi (\texttt{ACK} / lỗi) được cập nhật liên tục lên bảng nhật ký trên giao diện Web (lưu 50 bản ghi gần nhất để quan sát nhanh), đồng thời được ghi bền vững vào cơ sở dữ liệu SQLite (\texttt{data/granary.db}) thông qua \texttt{TelemetryRepository} và \texttt{CommandRepository} nhằm phục vụ truy vết và kiểm tra lịch sử vận hành.
+\end{itemize}

@@ -5,25 +5,35 @@ Chương này \textbf{kiểm chứng các mục tiêu ở Mục 1.3 bằng số 
 }
 
 \section{Môi trường và kịch bản thử nghiệm}
-\writeguide{
-Mô tả không gian thử nghiệm (khoảng cách giữa \texttt{grain\_node}, \texttt{outdoor\_node} và \texttt{EspNow\_node}, vật cản tường/vách, điều kiện mạng Wi-Fi/4G) và liệt kê các kịch bản kiểm thử:
+\label{sec:moi-truong-va-kich-ban-thu-nghiem}
+
+\subsection{Môi trường và cấu hình thử nghiệm}
+\label{subsec:moi-truong-va-cau-hinh-thu-nghiem}
+\todo{Mô tả không gian thử nghiệm, vị trí/khoảng cách các nút \texttt{grain\_node}, \texttt{outdoor\_node}, \texttt{EspNow\_node}, vật cản, cấu hình PC Gateway và mạng Internet kết nối CoreIoT.}
+
+\subsection{Các kịch bản kiểm thử}
+\label{subsec:cac-kich-ban-kiem-thu}
 \begin{itemize}[leftmargin=*,nosep]
-    \item \textbf{Kịch bản 1 (TV1):} Truyền nhận ESP-NOW ở các khoảng cách khác nhau (5 m, 15 m, 30 m có vật cản) và kiểm tra lọc trùng sequence.
-    \item \textbf{Kịch bản 2 (TV2):} Ngắt kết nối Internet trên PC Gateway trong 5--10 phút, sau đó kết nối lại để kiểm chứng hàng đợi lưu đệm (store-and-forward) và gửi bù dữ liệu không mất gói.
-    \item \textbf{Kịch bản 3 (TV2 \& TV3):} Tạo tình huống nhiệt độ khối hạt hoặc độ ẩm vượt ngưỡng để kiểm tra suy luận Edge AI, tự động bật quạt, RuleChain và Notification trên CoreIOT.
-    \item \textbf{Kịch bản 4 (TV1 \& TV3):} Thực hiện cập nhật firmware OTA từ CoreIOT xuống \texttt{grain\_node} và đo thời gian hoàn tất, kiểm tra phiên bản mới.
+    \item \textbf{Test 1 -- Truyền thông ESP-NOW và lọc trùng (\texttt{TV1}):} \todo{Đo tỉ lệ mất gói ở các khoảng cách 5 m, 15 m, 30 m có vật cản; kiểm tra lọc trùng \texttt{sequence} và \texttt{CommandAck}.}
+    \item \textbf{Test 2 -- Vận hành khi mất Internet và lưu đệm biên (\texttt{TV2}):} \todo{Ngắt Internet trên PC Gateway 5--10 phút khi hệ thống đang chạy thật; kiểm tra lưu trữ SQLite (\texttt{granary.db}), hoạt động Local Dashboard/AI và thời gian tự kết nối lại MQTT.}
+    \item \textbf{Test 3 -- Suy luận Edge AI, bảo vệ quá nhiệt và phân quyền (\texttt{TV2}):} \todo{Đo thời gian suy luận trên PC ($N=50$ lần), kiểm chứng 5 tình huống quyết định quạt (\texttt{SAFE}, \texttt{WARNING/DANGER} ngoài trời khô, khóa ẩm khi ngoài trời ẩm hơn, xả nhiệt khẩn cấp $\ge 38^\circ\text{C}$ / $\ge 40^\circ\text{C}$, chuyển \texttt{MANUAL}) và kết quả \texttt{unittest}.}
+    \item \textbf{Test 4 -- Độ trễ đầu--cuối, đồng bộ hai chiều và cảnh báo CoreIoT (\texttt{TV2 \& TV3}):} \todo{Đo độ trễ cảm biến $\rightarrow$ CoreIoT ($N=30$), độ trễ lệnh RPC $\rightarrow$ Quạt + đồng bộ Local Dashboard ($N=20$), kiểm tra RuleChain và Notification.}
+    \item \textbf{Test 5 -- Cập nhật Firmware OTA đa chặng (\texttt{TV1 \& TV3}):} \todo{Thực hiện nạp \texttt{.bin} từ CoreIoT $\rightarrow$ \texttt{PC\_GateWay} $\rightarrow$ \texttt{EspNow\_node} $\rightarrow$ node đích (3 lần), đo thời gian hoàn tất và kiểm tra phiên bản mới.}
 \end{itemize}
-}
-\todo{Viết nội dung Mục 4.1}
 
 \section{Kết quả đo đạc}
+\label{sec:ket-qua-do-dac}
+
+\subsection{Bảng tổng hợp chỉ số đo kiểm}
+\label{subsec:bang-tong-hop-chi-so-do-kiem}
 
 \begin{table}[H]
 \centering
 \small
 \renewcommand{\arraystretch}{1.25}
 \caption{Tổng hợp kết quả đo đạc hệ thống Smart Warehouse}
-\begin{tabularx}{\textwidth}{|C{0.8cm}|L|C{1.5cm}|C{1.3cm}|C{1.8cm}|C{1.6cm}|}
+\label{tab:tong-hop-ket-qua-do-dac}
+\begin{tabularx}{\textwidth}{|C{0.8cm}|L|C{1.5cm}|C{1.4cm}|C{2.1cm}|C{1.6cm}|}
 \hline
 \textbf{STT} & \textbf{Chỉ số đo} & \textbf{Số lần} & \textbf{TB} & \textbf{Min / Max} & \textbf{Mục tiêu} \\
 \hline
@@ -33,21 +43,36 @@ Mô tả không gian thử nghiệm (khoảng cách giữa \texttt{grain\_node},
 \hline
 3 & Tỉ lệ mất gói ESP-NOW ở khoảng cách thử nghiệm (\%) & \todo{100 gói} & \todo{...} & \todo{...} & $< 2\%$ \\
 \hline
-4 & Độ chính xác mô hình Edge AI (\%) & \todo{...} & \todo{...} & \todo{--} & $> 90\%$ \\
+4 & Độ chính xác mô hình Edge AI trên tập kiểm thử (\%) & 1.600 mẫu & 99,62\% & -- & $> 90\%$ \\
 \hline
-5 & Thời gian suy luận Edge AI trên PC Gateway (ms) & \todo{50} & \todo{...} & \todo{... / ...} & $< 50$ \\
+5 & Thời gian suy luận Edge AI trên PC Gateway (ms) & 50 & 41,62 & 30,75 / 81,61 & $< 50$ \\
 \hline
-6 & Tỉ lệ dữ liệu gửi bù thành công sau mất mạng (\%) & \todo{3 lần} & \todo{100\%} & \todo{--} & $100\%$ \\
+6 & Tỉ lệ dữ liệu lưu đệm thành công tại biên khi mất mạng (\%) & \todo{3 lần} & \todo{...} & \todo{--} & $100\%$ \\
 \hline
 7 & Thời gian cập nhật firmware OTA cho node (s) & \todo{3} & \todo{...} & \todo{... / ...} & $< 120$ \\
 \hline
 \end{tabularx}
 \end{table}
 
+\subsection{Chi tiết kết quả theo từng kịch bản kiểm thử}
+\label{subsec:chi-tiet-ket-qua-theo-tung-kich-ban}
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{Kết quả Test 1 (Truyền thông ESP-NOW):} \todo{Chèn bảng tỉ lệ mất gói theo khoảng cách và log lọc trùng.}
+    \item \textbf{Kết quả Test 2 (Mất Internet \& lưu đệm SQLite):} \todo{Chèn log kiểm tra \texttt{granary.db} và thời gian reconnect MQTT.}
+    \item \textbf{Kết quả Test 3 (Edge AI \& Kiểm thử tự động):} \todo{Chèn log đánh giá AI theo từng tình huống và kết quả \texttt{unittest}.}
+    \item \textbf{Kết quả Test 4 (Độ trễ, đồng bộ 2 chiều \& RuleChain):} \todo{Chèn bảng/biểu đồ độ trễ và ảnh chụp Notification trên CoreIoT.}
+    \item \textbf{Kết quả Test 5 (Cập nhật OTA đa chặng):} \todo{Chèn log tiến độ OTA và kết quả kiểm tra phiên bản firmware mới.}
+\end{itemize}
+
 \placeholderfig{Biểu đồ độ trễ đầu-cuối hoặc biểu đồ dữ liệu theo thời gian thực}{Biểu đồ kết quả đo đạc và thử nghiệm hệ thống}
 
 \section{Đánh giá}
-\writeguide{
-So sánh kết quả thực tế với các mục tiêu ở Mục 1.3; giải thích nguyên nhân nếu có chỉ số chưa đạt hoặc dao động lớn (ví dụ: nhiễu Wi-Fi/ESP-NOW cùng băng tần 2.4 GHz, độ trễ mạng Internet), cùng các lỗi gặp phải khi tích hợp và cách nhóm đã khắc phục.
-}
-\todo{Viết nội dung Mục 4.3}
+\label{sec:danh-gia}
+
+\subsection{Đối chiếu với mục tiêu đề tài}
+\label{subsec:doi-chieu-voi-muc-tieu-de-tai}
+\todo{So sánh kết quả đo thực tế ở Mục 4.2 với các mục tiêu đã đặt ra ở Mục 1.3.}
+
+\subsection{Phân tích sai số và các vấn đề đã khắc phục}
+\label{subsec:phan-tich-sai-so-va-cac-van-de}
+\todo{Giải thích nguyên nhân các chỉ số dao động (nhiễu băng tần 2,4 GHz, độ trễ Internet, đỉnh suy luận 81,61 ms do đa luồng scikit-learn...) và các lỗi tích hợp đã xử lý.}

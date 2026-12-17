@@ -1,35 +1,270 @@
 \section{IoT Gateway cục bộ -- \texttt{PC\_GateWay} (T08, T10, T15)}
-\writeguide{
-Trình bày chi tiết kiến trúc phần mềm \texttt{src/PC\_GateWay}:
-\begin{itemize}[leftmargin=*,nosep]
-    \item \textbf{Giao tiếp Serial (\texttt{Serial\_client.py}):} Đọc/ghi JSON Lines 115200 baud, xử lý gói lỗi/thiếu dòng, tách thread đọc để không nghẽn pipeline.
-    \item \textbf{Pipeline xử lý (T08):} Validate schema $\rightarrow$ Chuẩn hóa dữ liệu $\rightarrow$ Lưu hàng đợi cục bộ (store-and-forward khi mất mạng) $\rightarrow$ Đẩy vào Edge AI $\rightarrow$ Đồng bộ lên CoreIOT khi có kết nối.
-    \item \textbf{Đồng bộ Gateway (T15):} Cách PC Gateway đăng ký/ánh xạ \texttt{grain-01} và \texttt{outdoor-01} như các thiết bị con dưới Gateway trên CoreIOT, nhận RPC từ CoreIOT và chuyển xuống \texttt{EspNow\_node}.
-    \item \textbf{Giao diện giám sát -- điều khiển local (T10):} Chụp ảnh màn hình giao diện local trên PC Gateway, mô tả các chức năng xem dữ liệu thời gian thực, trạng thái hàng đợi offline, bật/tắt quạt thủ công hoặc theo chế độ AI.
-\end{itemize}
-}
-\todo{Viết nội dung Mục 3.4 và chèn ảnh giao diện local PC Gateway}
-\placeholderfig{Ảnh chụp giao diện giám sát và điều khiển local trên PC Gateway}{Giao diện giám sát -- điều khiển cục bộ trên PC Gateway (T10)}
+\label{sec:iot-gateway-cuc-bo-pc-gateway-t08-t10-t15}
+\subsection{Tổng quan thiết kế và các module chức năng}
+\label{subsec:tong-quan-thiet-ke-va-cac-module-chuc-nang}
 
+Phần mềm \texttt{PC\_GateWay} được tổ chức theo kiến trúc mô-đun hóa trong thư mục \texttt{src/PC\_GateWay/app/}, lấy \texttt{main.py} làm điểm khởi chạy trung tâm để liên kết các thành phần. Dựa trên chức năng đảm nhiệm, các mô-đun được chia thành 4 nhóm chính sau:
+
+\subsubsection*{1. Nhóm Giao tiếp, Tiền xử lý và Lưu trữ biên}
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{\texttt{communication/}:} Gồm \texttt{serial\_client.py} đảm nhiệm đóng/mở cổng COM (115200~baud), đọc và ghi bản tin dạng JSON Lines theo luồng riêng để không gây nghẽn pipeline xử lý.
+    \item \textbf{\texttt{processing/}:} Gồm 5 thành phần con theo chuỗi xử lý tuần tự: \texttt{decoder.py} (giải mã chuỗi JSON), \texttt{validator.py} (kiểm tra schema và phiên bản giao thức), \texttt{normalizer.py} (chuẩn hóa dữ liệu), \texttt{deduplicator.py} (khử bản tin trùng lặp) và \texttt{mapper.py} (ánh xạ sang cấu trúc đối tượng chuẩn).
+    \item \textbf{\texttt{storage/}:} Gồm \texttt{database.py} (khởi tạo kết nối và bảng SQLite tại \texttt{data/granary.db}), \texttt{telemetry\_repository.py} (lưu và truy vấn lịch sử cảm biến) và \texttt{command\_repository.py} (lưu nhật ký lệnh điều khiển và bản tin ACK).
+    \item \textbf{\texttt{models/}:} Gồm \texttt{base.py}, \texttt{telemetry.py}, \texttt{command.py}, \texttt{response.py} và \texttt{ai\_result.py}, định nghĩa các mô hình dữ liệu chuẩn hóa (Pydantic) dùng chung cho toàn bộ hệ thống.
+\end{itemize}
+
+\subsubsection*{2. Nhóm Điều phối lõi và Cấu hình}
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{\texttt{core/}:} Chứa các thành phần điều hành trung tâm gồm \texttt{pipeline.py} (điều phối luồng gói tin vào), \texttt{dispatcher.py} (bus sự kiện nội bộ giúp tách rời các module), \texttt{command\_manager.py} (quản lý hàng đợi lệnh, retry và đối chiếu ACK), \texttt{dataflow\_traffic.py} (trọng tài phân quyền \texttt{AUTO}/\texttt{MANUAL} giữa AI và người dùng), \texttt{health\_monitor.py} (giám sát trạng thái \texttt{ONLINE}/\texttt{OFFLINE} của các node) và \texttt{hooks.py} (điểm mở rộng pipeline).
+    \item \textbf{\texttt{config/}:} Gồm \texttt{setting.py} đọc các biến môi trường từ tệp \texttt{.env} (cổng Serial, địa chỉ và Access Token CoreIoT, các topic MQTT, cấu hình OTA và ngưỡng retry).
+\end{itemize}
+
+\subsubsection*{3. Nhóm Trí tuệ nhân tạo tại biên và Quản lý OTA}
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{\texttt{ai/}:} Gồm \texttt{feature\_extractor.py} (tính độ ẩm cân bằng EMC, điểm sương, độ ẩm tuyệt đối và trích xuất vector đặc trưng), \texttt{predictor.py} (nạp mô hình \texttt{mold\_classifier.pkl}, \texttt{ssl\_regressor.pkl} để suy luận nguy cơ nấm mốc và số ngày bảo quản an toàn), \texttt{controller.py} (kết hợp luật bảo vệ an toàn để ra quyết định bật/tắt quạt) và \texttt{state\_cache.py} (lưu trạng thái tức thời của các node và chế độ giả lập AI).
+    \item \textbf{\texttt{ota/}:} Gồm \texttt{ota\_manager.py} quản lý quy trình nạp firmware \texttt{.bin} không chặn (từ file cục bộ, URL hoặc base64), phân mảnh gói tin (192~byte/chunk) và truyền theo cơ chế \textit{Stop-and-Wait} qua Serial xuống ESP32 Gateway.
+\end{itemize}
+
+\subsubsection*{4. Nhóm Giao diện cục bộ và Đồng bộ Đám mây}
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{\texttt{dashboard/}:} Gồm \texttt{dashboard\_server.py} (máy chủ HTTP + WebSocket dùng FastAPI/Uvicorn tại \texttt{127.0.0.1:8000}), \texttt{dashboard\_cuc.py} (kết nối Local Dashboard với \texttt{Dispatcher} và CoreIoT), \texttt{dashboard\_command.py} (xử lý thao tác quạt, giả lập AI, OTA, quản lý node), \texttt{dashboard\_transform.py} (quản lý danh sách kho động, biểu đồ lịch sử, nhật ký lệnh) cùng thư mục giao diện tĩnh \texttt{static/}.
+    \item \textbf{\texttt{cloud/}:} Gồm \texttt{cloud\_core\_iot.py} (MQTT client bất đồng bộ kết nối \texttt{app.coreiot.io}), \texttt{core\_iot\_cuc.py} (điều phối Gateway API: khai báo node, đẩy telemetry, đồng bộ tiến độ OTA và bộ đếm \texttt{MANUAL}), \texttt{command\_rpc.py} (xử lý lệnh RPC \texttt{fan.set}, \texttt{mode.set}, \texttt{ota.start}) và \texttt{data\_transform.py} (chuẩn hóa payload chuẩn \texttt{v1/gateway/*}).
+\end{itemize}
+\subsection{Liên kết nội bộ và luồng xử lý dữ liệu}
+\label{subsec:lien-ket-noi-bo-va-luong-xu-ly-du-lieu}
+
+Để tránh phụ thuộc chéo giữa các mô-đun trong \texttt{PC\_GateWay}, tệp \texttt{app/main.py} khởi tạo độc lập các thành phần và kết nối chúng thông qua cơ chế \textbf{hướng sự kiện (Event-Driven)} với trung tâm là bus sự kiện \texttt{Dispatcher} cùng bộ trọng tài phân quyền \texttt{DataflowTraffic} (Hình~\ref{fig:pc-gateway-dataflow}). Nhờ kiến trúc này, mỗi mô-đun chỉ cần phát hoặc đăng ký lắng nghe các sự kiện nghiệp vụ mà không cần biết chi tiết cài đặt của mô-đun khác.
+
+\subsubsection*{1. Luồng xử lý dữ liệu chiều lên (Telemetry và ACK)}
+\begin{enumerate}[leftmargin=*,nosep]
+    \item \textbf{Tiếp nhận tại cổng nối tiếp (\texttt{SerialPC}):} Luồng đọc nền liên tục thu nhận từng dòng JSON Lines từ \texttt{EspNow\_node} (115200~baud), bỏ qua dòng trống hoặc bản tin log nhiễu.
+    \item \textbf{Chuỗi tiền xử lý (\texttt{Pipeline}):} Mỗi chuỗi JSON đi qua 5 bước tuần tự: giải mã (\texttt{Decoder}) $\rightarrow$ kiểm tra schema và phiên bản (\texttt{Validator}) $\rightarrow$ chuẩn hóa dữ liệu (\texttt{Normalizer}) $\rightarrow$ lọc trùng lặp theo \texttt{node\_id} và \texttt{sequence} (\texttt{Deduplicator}) $\rightarrow$ ánh xạ sang đối tượng \texttt{GrainTelemetry}, \texttt{OutdoorTelemetry} hoặc \texttt{CommandAck} (\texttt{Mapper}).
+    \item \textbf{Lưu trữ đệm và phát sự kiện:} Dữ liệu telemetry hợp lệ được ghi vào SQLite (\texttt{TelemetryRepository} tại \texttt{data/granary.db}) để làm bộ đệm chống mất dữ liệu khi rớt mạng. Sau đó, \texttt{Dispatcher} phát sự kiện để bốn khối xử lý song song:
+    \begin{itemize}[leftmargin=*,nosep]
+        \item \texttt{HealthMonitor}: cập nhật thời điểm nhận tin cuối để đánh dấu trạng thái \texttt{ONLINE}/\texttt{OFFLINE} của từng node.
+        \item \texttt{AIController}: cập nhật bộ nhớ đệm trạng thái, suy luận mức rủi ro nấm mốc, số ngày bảo quản an toàn và kích hoạt cảnh báo \texttt{alert.set} khi mức rủi ro thay đổi.
+        \item \texttt{Dashboard\_CUC}: đẩy dữ liệu đo và kết quả AI qua WebSocket lên giao diện Local Dashboard theo thời gian thực.
+        \item \texttt{CoreIoT\_CUC}: đóng gói payload theo chuẩn \texttt{v1/gateway/telemetry} và gửi lên nền tảng CoreIoT khi có kết nối Internet.
+    \end{itemize}
+\end{enumerate}
+
+\subsubsection*{2. Luồng điều khiển chiều xuống (Command và OTA)}
+\begin{enumerate}[leftmargin=*,nosep]
+    \item \textbf{Nguồn phát lệnh và phân quyền (\texttt{DataflowTraffic}):} Lệnh điều khiển quạt có thể xuất phát từ \texttt{AIController} (khi ở chế độ \texttt{AUTO}), thao tác trên Local Web (\texttt{Dashboard\_CUC}) hoặc lệnh RPC từ đám mây (\texttt{CoreIoT\_CUC}). Khi người dùng can thiệp thủ công, \texttt{DataflowTraffic} chuyển hệ thống sang chế độ \texttt{MANUAL} kèm bộ đếm ngược và tự động trả về \texttt{AUTO} khi hết thời gian giữ.
+    \item \textbf{Điều phối và đảm bảo tin cậy (\texttt{CommandManager}):} Các lệnh hợp lệ được ghi nhật ký vào SQLite (\texttt{CommandRepository}), chuyển qua \texttt{SerialPC} xuống \texttt{EspNow\_node}, đồng thời theo dõi phản hồi \texttt{CommandAck} từ luồng lên để tự động gửi lại (\textit{retry}) nếu quá thời gian chờ.
+    \item \textbf{Luồng nạp firmware (\texttt{OTAManager}):} Đọc tệp \texttt{.bin}, phân mảnh 192~byte/chunk và phát lần lượt theo cơ chế \textit{Stop-and-Wait} qua \texttt{SerialPC}, đồng thời cập nhật tiến độ (\texttt{ota\_progress}, \texttt{ota\_state}) lên cả Local Dashboard và CoreIoT.
+\end{enumerate}
+
+\vspace{0.35cm}
+\begin{figure}[H]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[
+        >=Stealth,
+        font=\small,
+        box/.style={
+            draw=hcmutblue!80!black,
+            fill=blue!4,
+            rounded corners=3pt,
+            thick,
+            minimum width=2.9cm,
+            minimum height=1.15cm,
+            align=center,
+            font=\scriptsize,
+            inner sep=5pt
+        },
+        corebox/.style={
+            draw=teal!80!black,
+            fill=teal!6,
+            rounded corners=3pt,
+            thick,
+            minimum width=3.0cm,
+            minimum height=1.2cm,
+            align=center,
+            font=\scriptsize,
+            inner sep=5pt
+        },
+        dbbox/.style={
+            draw=orange!80!black,
+            fill=orange!6,
+            rounded corners=3pt,
+            thick,
+            minimum width=2.8cm,
+            minimum height=1.05cm,
+            align=center,
+            font=\scriptsize,
+            inner sep=5pt
+        },
+        up/.style={->, thick, draw=hcmutblue!85!black},
+        down/.style={->, thick, dashed, draw=red!75!black}
+    ]
+        % Top row: Uplink
+        \node[box] (serial) at (-7.2, 0) {\textbf{SerialPC}\\{\tiny JSON Lines (115200)}};
+        \node[box] (pipe) at (-3.2, 0) {\textbf{Pipeline}\\{\tiny Decode $\rightarrow$ Validate $\rightarrow$}\\{\tiny Normalize $\rightarrow$ Dedup $\rightarrow$ Map}};
+        \node[corebox] (disp) at (1.0, 0) {\textbf{Dispatcher}\\{\tiny Event Bus nội bộ}};
+        \node[dbbox] (db) at (-3.2, 2.0) {\textbf{SQLite (\texttt{granary.db})}\\{\tiny Lưu đệm Telemetry \& Lệnh}};
+
+        % Right column: Subscribers
+        \node[box] (health) at (5.6, 2.25) {\textbf{HealthMonitor}\\{\tiny Trạng thái ONLINE/OFFLINE}};
+        \node[box] (ai) at (5.6, 0.75) {\textbf{AIController}\\{\tiny EMC, AH, Random Forest}};
+        \node[box] (dash) at (5.6, -0.75) {\textbf{Dashboard\_CUC}\\{\tiny Local Web (WebSocket)}};
+        \node[box] (cloud) at (5.6, -2.25) {\textbf{CoreIoT\_CUC}\\{\tiny MQTT Gateway API}};
+
+        % Bottom row: Downlink
+        \node[corebox] (traffic) at (1.0, -2.8) {\textbf{DataflowTraffic}\\{\tiny Phân quyền AUTO / MANUAL}};
+        \node[corebox] (cmd) at (-3.2, -2.8) {\textbf{CommandManager}\\{\tiny Hàng đợi, Retry \& ACK}};
+        \node[box] (ota) at (1.0, -4.5) {\textbf{OTAManager}\\{\tiny Chia mảnh 192B (Stop-and-Wait)}};
+
+        % Uplink arrows
+        \draw[up] (serial.east) -- (pipe.west);
+        \draw[up] (pipe.north) -- (db.south);
+        \draw[up] (pipe.east) -- (disp.west);
+        \draw[up] (disp.east) -- ++(0.7,0) |- (health.west);
+        \draw[up] (disp.east) -- ++(0.7,0) |- (ai.west);
+        \draw[up] (disp.east) -- ++(0.7,0) |- (dash.west);
+        \draw[up] (disp.east) -- ++(0.7,0) |- (cloud.west);
+        % ACK feedback from Pipeline to CommandManager
+        \draw[up] (pipe.south) -- node[left, font=\tiny] {CommandAck} (cmd.north);
+
+        % Downlink arrows
+        \draw[down] (ai.south west) -- ++(-0.35,0) |- ([yshift=6pt]traffic.east);
+        \draw[down] (dash.west) -- ++(-0.5,0) |- (traffic.east);
+        \draw[down] (cloud.west) -- ++(-0.5,0) |- ([yshift=-6pt]traffic.east);
+        \draw[down] (traffic.west) -- (cmd.east);
+        \draw[down] (cmd.west) -| ([xshift=-6pt]serial.south);
+        \draw[down] (ota.west) -| ([xshift=6pt]serial.south);
+
+        % Legend cleanly below all nodes & arrows
+        \node[anchor=west, font=\scriptsize] at (-7.2, -5.6) (l1) {};
+        \draw[up] (l1.east) -- ++(0.9,0) node[right, font=\scriptsize, text=black] {Luồng dữ liệu chiều lên (Telemetry / ACK)};
+        \draw[down] ([xshift=7.8cm]l1.east) -- ++(0.9,0) node[right, font=\scriptsize, text=black] {Luồng lệnh điều khiển chiều xuống (Command / OTA)};
+    \end{tikzpicture}%
+    }
+    \caption{Sơ đồ liên kết mô-đun và luồng xử lý dữ liệu bên trong \texttt{PC\_GateWay}}
+    \label{fig:pc-gateway-dataflow}
+\end{figure}
+\subsection{Giao diện Dashboard cục bộ}
+\label{subsec:giao-dien-dashboard-cuc-bo}
+
+Giao diện giám sát và điều khiển tại chỗ (\texttt{T10}, \texttt{N06}) được xây dựng bằng nền tảng FastAPI kết hợp kênh truyền hai chiều WebSocket tại địa chỉ \texttt{http://127.0.0.1:8000} (Hình~\ref{fig:local-dashboard}). Nhờ sử dụng WebSocket, mọi thay đổi từ cảm biến, kết quả AI, trạng thái kết nối hay tiến độ OTA đều được đẩy tức thời lên trình duyệt mà không cần tải lại trang.
+
+Các khu vực chức năng chính trên giao diện gồm:
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{Giám sát đa điểm và trạng thái thiết bị (Hình~\ref{fig:local-dashboard-high}):} Hiển thị thông số thời gian thực của từng kho (\texttt{grain-*}) và trạm ngoài trời (\texttt{outdoor-01}), trạng thái kết nối \texttt{ONLINE}/\texttt{OFFLINE}, cùng thẻ kết quả Edge AI gồm mức nguy cơ nấm mốc (\texttt{SAFE}/\texttt{WARNING}/\texttt{DANGER}) và số ngày bảo quản an toàn ước lượng (\texttt{ssl\_days}).
+    \item \textbf{Điều khiển, phân quyền và quản lý mở rộng (Hình~\ref{fig:local-dashboard-low}):} Hỗ trợ chuyển đổi chế độ \texttt{AUTO}/\texttt{MANUAL} (kèm bộ đếm ngược thời gian giữ quyền thủ công), bật/tắt quạt trực tiếp, chế độ giả lập dữ liệu đầu vào để kiểm thử phản ứng AI, đăng ký/xóa kho động, kích hoạt nạp OTA và bảng ghi nhận sự kiện/nhật ký lệnh theo thời gian thực (\texttt{N06}).
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.92\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{image/LocalDashboardHigh.png}
+        \caption{Giao diện Local Dashboard phần trên}
+        \label{fig:local-dashboard-high}
+    \end{subfigure}
+    \vspace{0.3cm}
+    \begin{subfigure}[b]{0.92\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{image/LocalDashboardLow.png}
+        \caption{Giao diện Local Dashboard phần bên dưới}
+        \label{fig:local-dashboard-low}
+    \end{subfigure}
+    \caption{Giao diện giám sát -- điều khiển cục bộ trên PC Gateway (\texttt{T10}, \texttt{N06})}
+    \label{fig:local-dashboard}
+\end{figure}
+
+\subsection{Đồng bộ CoreIoT Cloud và cơ chế lưu đệm mất mạng}
+\label{subsec:dong-bo-coreiot-va-luu-dem}
+
+Để đáp ứng yêu cầu liên thông hai chiều giữa Gateway cục bộ và đám mây (\texttt{T08}, \texttt{T15}), lớp \texttt{cloud/} trên \texttt{PC\_GateWay} giao tiếp với máy chủ \texttt{app.coreiot.io} thông qua bộ \textbf{MQTT Gateway API}:
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{Khai báo thiết bị con và đẩy telemetry:} Ngay khi kết nối phiên MQTT bằng Access Token của \texttt{pc-gateway-01}, Gateway tự động gửi bản tin tới topic \texttt{v1/gateway/connect} để đăng ký các node con (\texttt{grain-01}, \texttt{outdoor-01}), sau đó đóng gói và đẩy dữ liệu cảm biến, kết quả AI, trạng thái quạt và trạng thái \texttt{ONLINE}/\texttt{OFFLINE} lên topic \texttt{v1/gateway/telemetry}.
+    \item \textbf{Đồng bộ điều khiển hai chiều:} Khi nhận lệnh RPC từ CoreIoT qua topic \texttt{v1/gateway/rpc} (\texttt{fan.set}, \texttt{mode.set}, \texttt{ota.start}), \texttt{CoreIoT\_CUC} chuyển tiếp vào \texttt{DataflowTraffic} và \texttt{CommandManager} để thực thi, đồng thời phản hồi kết quả và cập nhật ngay lên Local Dashboard. Ngược lại, mọi thay đổi chế độ \texttt{AUTO}/\texttt{MANUAL}, thao tác quạt hoặc tiến độ nạp OTA (\texttt{ota\_progress}, \texttt{ota\_state}) thực hiện từ Local Dashboard cũng được đồng bộ ngược lên CoreIoT để hai giao diện luôn nhất quán.
+    \item \textbf{Chống mất dữ liệu khi rớt Internet:} Trong thời gian mất kết nối mạng, mọi bản tin telemetry và nhật ký lệnh vẫn được ghi đầy đủ vào cơ sở dữ liệu SQLite (\texttt{data/granary.db}) tại chỗ; đồng thời \texttt{CloudCoreIoT} thực hiện kết nối lại bất đồng bộ để khôi phục luồng đồng bộ ngay khi có Internet trở lại.
+\end{itemize}
 \section{Trí tuệ nhân tạo tại biên -- Edge AI (T09)}
-\writeguide{
-Trình bày đầy đủ quy trình 3 bước để chứng minh tư duy thiết kế AI bài bản:
-}
+\label{sec:tri-tue-nhan-tao-tai-bien-edge-ai-t09}
 
 \subsection{Thu thập và chuẩn bị dữ liệu}
-\writeguide{
-Mô tả nguồn dữ liệu (đo thực tế / bộ dữ liệu bảo quản nông sản / kịch bản mô phỏng vượt ngưỡng), số lượng mẫu, các đặc trưng đầu vào (\texttt{temperature}, \texttt{humidity}, \texttt{temperature\_object}, \texttt{air\_quality}, chênh lệch nhiệt độ/độ ẩm trong--ngoài kho), cách gán nhãn các lớp rủi ro (An toàn / Cảnh báo ẩm mốc / Nguy cơ tự phát nhiệt).
-}
-\todo{Viết nội dung Mục 3.5.1}
+\label{subsec:thu-thap-va-chuan-bi-du-lieu}
 
+Để có đủ dữ liệu thực tế ghi nhận quá trình hạt thóc bị ẩm mốc hoặc tự phát nhiệt trong kho đòi hỏi thời gian theo dõi kéo dài nhiều tuần đến nhiều tháng và có nguy cơ làm hư hỏng mẫu thử. Do đó, trong khuôn khổ đồ án, nhóm xây dựng \textbf{tập dữ liệu tổng hợp dựa trên mô hình vật lý bảo quản nông sản} (\textit{physics-informed synthetic dataset}) thông qua kịch bản \texttt{scripts/train\_ai\_model.py}.
+
+Tập dữ liệu gồm \textbf{8.000 mẫu} (\texttt{seed = 42}), được phân bổ đều cho 4 kịch bản trạng thái kho nhằm bao phủ đầy đủ dải hoạt động thực tế:
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{Kho bình thường / khô ráo (25\%):} Nhiệt độ không khí 24--33\textdegree{}C, độ ẩm 40--68\%, chênh lệch nhiệt độ khối hạt nhỏ ($\pm 0{,}8$\textdegree{}C), chất lượng không khí 180--550~ppm.
+    \item \textbf{Chớm ẩm / giao mùa (25\%):} Nhiệt độ 28--35\textdegree{}C, độ ẩm 68--80\%, khối hạt bắt đầu ấm hơn không khí (+0,2 đến +2,0\textdegree{}C).
+    \item \textbf{Ổ ủ nhiệt cục bộ / \textit{hot-spot} (25\%):} Độ ẩm cao 72--92\%, nhiệt độ khối hạt vượt không khí 1,8--5,0\textdegree{}C, tốc độ tăng nhiệt dương và nồng độ khí hô hấp/lên men tăng cao (900--2.600~ppm).
+    \item \textbf{Phủ ngẫu nhiên toàn miền đo (25\%):} Lấy mẫu đều trên toàn dải nhiệt độ 20--42\textdegree{}C và độ ẩm 35--95\% để tăng tính tổng quát của mô hình.
+\end{itemize}
+
+Từ 5 thông số đầu vào cơ bản (\texttt{temp\_air}, \texttt{rh\_in}, \texttt{temp\_obj}, \texttt{air\_quality}, \texttt{temp\_rate}), mô-đun \texttt{feature\_extractor.py} trích xuất vector \textbf{8 đặc trưng} bằng cách tính bổ sung các đại lượng nhiệt động học:
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{Độ ẩm cân bằng hạt thóc (\texttt{EMC}):} Tính theo phương trình Chung--Pfost chuẩn \textbf{ASAE D245.7} với bộ hằng số cho lúa thóc ($A = 594{,}61$, $B = 21{,}7$, $C = 35{,}703$) \cite{asabe_d245}.
+    \item \textbf{Khoảng cách tới điểm sương (\texttt{dew\_point\_margin}):} Xác định nhiệt độ điểm sương bằng công thức xấp xỉ Magnus--Tetens \cite{alduchov1996magnus}, lấy hiệu $T_{\text{hạt}} - T_{\text{sương}}$ để đánh giá nguy cơ ngưng tụ ẩm trên bề mặt hạt.
+    \item \textbf{Độ lệch nhiệt độ khối hạt (\texttt{delta\_t\_grain}):} Hiệu $T_{\text{hạt}} - T_{\text{không khí}}$ phản ánh dấu hiệu tự sinh nhiệt bên trong khối lương thực.
+\end{itemize}
+
+Nhãn chuẩn (\textit{ground truth}) được xây dựng kết hợp từ ngưỡng độ ẩm bảo quản thóc an toàn của IRRI (\textbf{$\le 14\%$} cho lưu trữ ngắn--trung hạn, \textbf{12--13\%} cho lưu trữ dài ngày, và nguy cơ phát sinh nấm mốc nhanh khi vượt \textbf{14\%}) \cite{irri_storage} cùng hàm suy giảm theo cấp số nhân do nhóm thiết lập: số ngày bảo quản an toàn cơ sở (\texttt{SSL}) lấy mốc tham chiếu 120 ngày tại điều kiện $25^\circ\text{C}$, $\text{EMC} = 13{,}5\%$ (giới hạn trong khoảng 0,5--180 ngày), giảm dần theo hàm mũ khi EMC hoặc nhiệt độ khối hạt tăng và chịu hệ số phạt khi có dấu hiệu ủ nhiệt ($\Delta T > 1{,}5^\circ\text{C}$), tăng nhiệt nhanh hoặc khí lên men cao. Từ đó, mức rủi ro nấm mốc được phân thành 3 lớp: \texttt{SAFE} (0), \texttt{WARNING} (1, khi $\text{EMC} \ge 14{,}0\%$ hoặc $\text{SSL} \le 30$ ngày hoặc $\Delta T \ge 1{,}8^\circ\text{C}$) và \texttt{DANGER} (2, khi $\text{EMC} \ge 15{,}8\%$ hoặc $\text{SSL} \le 10$ ngày hoặc $\Delta T \ge 3{,}5^\circ\text{C}$).
+Ngoài ra, nhóm còn bổ sung điều kiện theo chỉ số chất lượng không khí (\texttt{air\_quality}): nếu $\ge 1.800\text{ ppm}$ sẽ được gán mức \texttt{DANGER} (2) và trong khoảng $900 \le \text{air\_quality} < 1.800\text{ ppm}$ sẽ gán mức \texttt{WARNING} (1).
 \subsection{Huấn luyện và đánh giá mô hình}
-\writeguide{
-Nêu thuật toán/kiến trúc mô hình (ví dụ: Random Forest / Decision Tree / Neural Network / Rule-hybrid), tham số huấn luyện, kết quả đánh giá (Accuracy, Precision, Recall, F1-score, Confusion Matrix).
-}
-\todo{Viết nội dung Mục 3.5.2 và chèn ma trận nhầm lẫn / biểu đồ}
+\label{subsec:huan-luyen-va-anh-gia-mo-hinh}
+
+Tập 8.000 mẫu được chia theo tỉ lệ \textbf{80\% huấn luyện (6.400 mẫu) -- 20\% kiểm thử (1.600 mẫu)} với \texttt{random\_state = 42}. Nhóm huấn luyện đồng thời hai mô hình thuộc họ \textbf{Random Forest} (\texttt{n\_estimators = 100}, \texttt{max\_depth = 12}): \texttt{RandomForestClassifier} để phân loại mức rủi ro nấm mốc và \texttt{RandomForestRegressor} để dự đoán số ngày bảo quản an toàn (\texttt{ssl\_days}).
+
+Kết quả đánh giá trên 1.600 mẫu kiểm thử (thực hiện qua kịch bản \texttt{scripts/evaluate\_ai\_model.py}) đạt độ chính xác phân loại tổng thể \textbf{99,62\%} (1.594/1.600 mẫu đúng), sai số tuyệt đối trung bình của mô hình hồi quy \textbf{MAE = 2,52 ngày} và hệ số xác định \textbf{$R^2 = 0{,}9927$}. Chi tiết các chỉ số theo từng lớp và ma trận nhầm lẫn được trình bày ở Bảng~\ref{tab:ai-metrics} và Bảng~\ref{tab:ai-confusion-matrix}.
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\caption{Kết quả đánh giá mô hình phân loại rủi ro nấm mốc trên tập kiểm thử (1.600 mẫu)}
+\label{tab:ai-metrics}
+\begin{tabularx}{0.85\textwidth}{|L|C{2.0cm}|C{2.0cm}|C{2.0cm}|C{1.8cm}|}
+\hline
+\textbf{Lớp rủi ro} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-score} & \textbf{Số mẫu} \\
+\hline
+\texttt{SAFE} (0) & 1,0000 & 0,9983 & 0,9992 & 604 \\
+\hline
+\texttt{WARNING} (1) & 0,9919 & 0,9919 & 0,9919 & 370 \\
+\hline
+\texttt{DANGER} (2) & 0,9952 & 0,9968 & 0,9960 & 626 \\
+\hline
+\textbf{Trung bình / Tổng} & \textbf{0,9963} & \textbf{0,9962} & \textbf{0,9963} & \textbf{1.600} \\
+\hline
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\caption{Ma trận nhầm lẫn (Confusion Matrix) của mô hình \texttt{RandomForestClassifier}}
+\label{tab:ai-confusion-matrix}
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Thực tế $\backslash$ Dự đoán} & \textbf{\texttt{SAFE} (0)} & \textbf{\texttt{WARNING} (1)} & \textbf{\texttt{DANGER} (2)} \\
+\hline
+\textbf{\texttt{SAFE} (0)} & \textbf{603} & 1 & 0 \\
+\hline
+\textbf{\texttt{WARNING} (1)} & 0 & \textbf{367} & 3 \\
+\hline
+\textbf{\texttt{DANGER} (2)} & 0 & 2 & \textbf{624} \\
+\hline
+\end{tabular}
+\end{table}
+
+\textit{Nhận xét và hướng khắc phục:} Độ chính xác 99,62\% phản ánh rằng mô hình Random Forest đã xấp xỉ rất sát các quy luật vật lý ASAE/IRRI dùng để sinh dữ liệu. Trong khuôn khổ thời gian của bài tập lớn, việc thu thập bộ dữ liệu thực tế ghi nhận quá trình hạt bị ẩm mốc hoặc tự phát nhiệt gặp nhiều khó khăn; do đó, phương án sinh dữ liệu có cơ sở vật lý là bước đệm phù hợp để kiểm chứng luồng Edge AI. Ở hướng mở rộng tiếp theo, nhóm sẽ tiến hành thu thập chuỗi dữ liệu cảm biến dài ngày tại kho thực tế, phối hợp gán nhãn theo tình trạng hạt thực nghiệm và huấn luyện lại mô hình để nâng cao độ tin cậy khi triển khai sản phẩm.
 
 \subsection{Triển khai mô hình trên PC Gateway}
-\writeguide{
-Mô tả cách tích hợp mô hình vào pipeline \texttt{PC\_GateWay}, thời gian suy luận trung bình mỗi bản tin, cơ chế kết hợp luật an toàn (ví dụ: chỉ bật quạt thông gió khi độ ẩm ngoài kho thấp hơn ngưỡng gây đọng sương trong kho) và gửi kết quả đánh giá lên CoreIOT.
-}
-\todo{Viết nội dung Mục 3.5.3}
+\label{subsec:trien-khai-mo-hinh-tren-pc-gateway}
+
+Hai mô hình sau huấn luyện được xuất ra tệp \texttt{mold\_classifier.pkl} và \texttt{ssl\_regressor.pkl} trong thư mục \texttt{data/models/} để lớp \texttt{MoldPredictor} nạp trực tiếp khi khởi động \texttt{PC\_GateWay} (kèm công thức vật lý dự phòng nếu chưa có tệp mô hình).
+
+Trong quá trình vận hành, \texttt{AIController} kết hợp kết quả suy luận AI với các luật bảo vệ an toàn trước khi phát lệnh điều khiển quạt:
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{Lớp bảo vệ quá nhiệt (\textit{Safety Guard}) và xả nhiệt khẩn cấp:} Để xử lý các tình huống quá nhiệt vượt ngoài vùng phân bố của dữ liệu huấn luyện, nếu nhiệt độ không khí hoặc khối hạt $> 35^\circ\text{C}$, hệ thống tự động nâng mức rủi ro tối thiểu lên \texttt{WARNING} và giới hạn \texttt{ssl\_days} $\le 14$ ngày; nếu $\ge 40^\circ\text{C}$, ép mức \texttt{DANGER} và \texttt{ssl\_days} $\le 3$ ngày. Đặc biệt, khi nhiệt độ đạt từ $38^\circ\text{C}$ trở lên và ngoài trời mát hơn trong kho ít nhất $3^\circ\text{C}$ (hoặc $\ge 40^\circ\text{C}$ khi mất tín hiệu \texttt{outdoor-01}), hệ thống ưu tiên bật quạt xả nhiệt khẩn cấp, bỏ qua khóa độ ẩm thông thường.
+    \item \textbf{Kiểm tra điều kiện thông gió theo độ ẩm tuyệt đối:} Ở dải nhiệt độ bình thường, hệ thống dùng công thức áp suất hơi bão hòa Magnus--Tetens \cite{alduchov1996magnus} để tính độ ẩm tuyệt đối trong kho ($AH_{\text{in}}$) và ngoài kho ($AH_{\text{out}}$), chỉ cho phép bật quạt khi không khí ngoài trời đủ khô hơn trong kho theo biên an toàn (\texttt{ah\_margin = 1,5}), tránh hút hơi ẩm từ ngoài vào làm hạt ẩm thêm.
+    \item \textbf{Bảo vệ phần cứng và phân quyền:} Chỉ tự động gửi lệnh \texttt{fan.set} khi \texttt{DataflowTraffic} đang ở chế độ \texttt{AUTO} và tuân thủ thời gian chờ giữa hai lần đóng/ngắt quạt (\texttt{fan\_cooldown\_s = 10~s}).
+    \item \textbf{Đồng bộ và kiểm thử giả lập:} Kết quả đánh giá (\texttt{mold\_risk}, \texttt{ssl\_days}) được đẩy đồng thời lên Local Dashboard và CoreIoT; đồng thời \texttt{StateCache} hỗ trợ chế độ giả lập (\texttt{sim on}/\texttt{sim off} hoặc thao tác trên giao diện) để kiểm chứng phản ứng AI theo từng kịch bản.
+\end{itemize}
