@@ -1,47 +1,82 @@
 \chapter{BẢNG PHÂN CÔNG VÀ ĐÓNG GÓP CÁC PHẦN}
+\label{app:phan-cong-dong-gop}
 
-\writeguide[Hướng dẫn Phụ lục phân công]{
-Phụ lục này tổng hợp chi tiết phần việc kỹ thuật và các mục báo cáo mà từng thành viên phụ trách, làm cơ sở đánh giá mức độ đóng góp (tổng 100\%) và phục vụ phần vấn đáp.
-}
+Phụ lục này tổng hợp chi tiết phần việc kỹ thuật, tỉ lệ đóng góp (tổng 100\%) và phân công soạn thảo báo cáo của từng thành viên, làm cơ sở đánh giá kết quả cá nhân và phục vụ phần vấn đáp.
 
 \section{Bảng phân công công việc và tỉ lệ đóng góp}
+\label{sec:bang-phan-cong-cong-viec}
 
 \begin{table}[H]
 \centering
 \small
 \renewcommand{\arraystretch}{1.3}
 \caption{Phân công công việc và tỉ lệ đóng góp của các thành viên}
-\begin{tabularx}{\textwidth}{|C{0.8cm}|P{3.0cm}|C{1.6cm}|L|C{1.5cm}|}
+\label{tab:phan-cong-dong-gop}
+\begin{tabularx}{\textwidth}{|C{0.8cm}|P{2.8cm}|C{1.5cm}|L|C{1.6cm}|}
 \hline
-\textbf{STT} & \textbf{Họ và tên} & \textbf{MSSV} & \textbf{Công việc phụ trách} & \textbf{Đóng góp} \\
+\textbf{STT} & \textbf{Họ và tên} & \textbf{MSSV} & \textbf{Công việc phụ trách chính} & \textbf{Đóng góp} \\
 \hline
-1 & Nguyễn Duy Khánh & 2411516 & \textbf{PC\_GateWay \& Edge AI:} Thiết kế và hiện thực \texttt{PC\_GateWay} (T08); đọc/ghi Serial JSON Lines, chuẩn hóa và hàng đợi lưu đệm khi mất mạng; xây dựng mô hình Edge AI đánh giá rủi ro bảo quản (T09); phối hợp thiết kế phần cloud kết nối và đồng bộ Gateway từ \texttt{PC\_GateWay} lên CoreIOT (T15). & \todo{...\%} \\
+1 & Nguyễn Duy Khánh & 2411516 & \textbf{PC\_GateWay \& Edge AI:} Thiết kế và hiện thực ứng dụng \texttt{PC\_GateWay} (\texttt{T08}): giao tiếp \texttt{SerialPC} (JSON Lines 115200~baud), \texttt{Pipeline} chuẩn hóa/lọc trùng, lưu đệm ngoại tuyến SQLite (\texttt{granary.db}), trọng tài \texttt{DataflowTraffic} (\texttt{AUTO}/\texttt{MANUAL}), \texttt{HealthMonitor} và \texttt{OTAManager} (Stop-and-Wait 192~byte/chunk). Xây dựng và huấn luyện mô hình Edge AI Random Forest (\texttt{mold\_classifier.pkl}, \texttt{ssl\_regressor.pkl}), tính toán EMC/AH và lớp bảo vệ quá nhiệt (\texttt{T09}). Phối hợp thiết kế khối \texttt{cloud/} đồng bộ Gateway lên CoreIoT (\texttt{T15}). & 33,34\% \\
 \hline
-2 & Phan Quốc Huy & 2411250 & \textbf{Phần cứng, Node cảm biến \& ESP-NOW:} Thiết kế phần cứng và firmware cho \texttt{grain\_node}, \texttt{outdoor\_node}, \texttt{EspNow\_node} (ESP32-S3); giao tiếp không dây ESP-NOW (T06) và Serial JSON Lines; thực thi lệnh điều khiển quạt và nhận OTA chunk phía node (T14). & \todo{...\%} \\
+2 & Phan Quốc Huy & 2411250 & \textbf{Phần cứng, Node cảm biến \& ESP-NOW:} Thiết kế mạch và hiện thực firmware cho \texttt{grain\_node} (YoloUNO ESP32-S3, DHT20, DS18B20, MQ-135, quạt DC/Relay), \texttt{outdoor\_node} (YoloUNO ESP32-S3, cảm biến ODR1 qua Modbus RS485 -- \texttt{T02}) và \texttt{EspNow\_node} (ESP32 DevKit V1). Xây dựng thư viện \texttt{GatewayLink} (giao tiếp không dây ESP-NOW -- \texttt{T06}, khung nhị phân, lọc trùng \texttt{sequence}, \texttt{CommandAck}/retry) và \texttt{OtaUpdater} (nhận mảnh và nạp Flash OTA phía node -- \texttt{T14}). Thực hiện đo đạc truyền tin và ACK theo khoảng cách. & 33,33\% \\
 \hline
-3 & Trương Đình Huấn & 2411160 & \textbf{CoreIOT, Dashboard \& Mô hình:} Cấu hình nền tảng CoreIOT, Device Profile, Template, Dashboard giám sát--điều khiển từ xa (T11), RuleChain (T12), Notification (T13), phát hành OTA (T14); thiết kế dashboard giám sát--điều khiển ở local (T10); đồng bộ dashboard (T15); lắp đặt mô hình phần cứng thực tế và phối hợp với thành viên \texttt{PC\_GateWay} thiết kế phần cloud cho \texttt{PC\_GateWay}. & \todo{...\%} \\
+3 & Trương Đình Huấn & 2411160 & \textbf{CoreIoT, Dashboard \& Lắp đặt mô hình:} Cấu hình nền tảng CoreIoT gồm Device Profile, Template, Dashboard giám sát--điều khiển từ xa (\texttt{T11}), RuleChain thông minh (\texttt{T12}), cảnh báo Alarm/Notification (\texttt{T13}) và bảng điều khiển phát hành OTA (\texttt{T14}). Thiết kế giao diện Local Web Dashboard (FastAPI + WebSocket -- \texttt{T10}, \texttt{N06}) và đồng bộ hai chiều với CoreIoT (\texttt{T15}). Lắp đặt mô hình nhà kho lương thực thực tế và phối hợp với thành viên \texttt{PC\_GateWay} thiết kế phần cloud cho \texttt{PC\_GateWay}. & 33,33\% \\
 \hline
 \end{tabularx}
 \end{table}
 
-\section{Phân công viết các phần trong báo cáo}
+\section{Phân công soạn thảo các chương mục báo cáo}
+\label{sec:phan-cong-soan-thao}
 
 \begin{table}[H]
 \centering
 \small
 \renewcommand{\arraystretch}{1.25}
-\caption{Phân công soạn thảo các chương mục báo cáo}
-\begin{tabularx}{\textwidth}{|P{3.4cm}|L|P{3.2cm}|}
+\caption{Phân công soạn thảo các chương mục trong báo cáo}
+\label{tab:phan-cong-viet-bao-cao}
+\begin{tabularx}{\textwidth}{|P{3.4cm}|L|P{3.3cm}|}
 \hline
-\textbf{Thành viên} & \textbf{Các chương / mục phụ trách trong báo cáo} & \textbf{Ghi chú} \\
+\textbf{Thành viên} & \textbf{Các chương / mục phụ trách trong báo cáo} & \textbf{Vai trò phối hợp} \\
 \hline
-Nguyễn Duy Khánh (2411516) & Mục 1.2, 2.1, 2.2, 2.3.2 (MQTT/HTTPS), 2.3.3, 2.3.4, 2.5; Chương 3 (Mục 3.4, 3.5); Chương 4 (Kịch bản 2, 3 và tổng hợp bảng/biểu đồ); Chương 6 (Mục 6.1, 6.3, 6.4 phần \texttt{PC\_GateWay}). & Phối hợp Trương Đình Huấn phần cloud cho \texttt{PC\_GateWay}. \\
+Nguyễn Duy Khánh (2411516) & Chương 1 (Mục 1.2); Chương 2 (Mục 2.1, 2.2, 2.3.2 phần MQTT/HTTPS, 2.3.3, 2.3.4, 2.5); Chương 3 (Mục 3.4, 3.5); Chương 4 (Test 2, Test 3 và tổng hợp số liệu); Chương 6 (Mục 6.1, 6.3, 6.4 phần \texttt{PC\_GateWay}). & Phối hợp Trương Đình Huấn phần cloud và đồng bộ \texttt{PC\_GateWay} $\leftrightarrow$ CoreIoT. \\
 \hline
-Phan Quốc Huy (2411250) & Mục 1.5, 2.3.1, 2.3.2 (ESP-NOW/Serial), 2.6; Chương 3 (Mục 3.1, 3.2, 3.3); Chương 4 (Kịch bản 1, 4 và số liệu ESP-NOW); Chương 6 (Mục 6.2, 6.4 phần PlatformIO/Firmware). & Tập trung phần cứng, node cảm biến và ESP-NOW. \\
+Phan Quốc Huy (2411250) & Chương 1 (Mục 1.5); Chương 2 (Mục 2.3.1, 2.3.2 phần ESP-NOW/Serial, 2.6); Chương 3 (Mục 3.1, 3.2, 3.3); Chương 4 (Mục 4.1.1, Test 1 và bảng đo ESP-NOW/ACK); Chương 6 (Mục 6.2, 6.4 phần PlatformIO/Firmware). & Tập trung phần cứng, cảm biến, ESP-NOW và đo kiểm vô tuyến. \\
 \hline
-Trương Đình Huấn (2411160) & Trang bìa, Bảng tự đánh giá công nghệ, Danh mục viết tắt; Mục 1.1, 1.6, 2.3.5, 2.4; Chương 3 (Mục 3.6, 3.7 và phần giao diện Dashboard local); Chương 5 (Mục 5.1); Tài liệu tham khảo. & Phối hợp Nguyễn Duy Khánh phần cloud cho \texttt{PC\_GateWay}. \\
+Trương Đình Huấn (2411160) & Trang bìa, Thông tin nộp bài, Bảng tự đánh giá công nghệ, Danh mục viết tắt; Chương 1 (Mục 1.1, 1.6); Chương 2 (Mục 2.3.5, 2.4); Chương 3 (Mục 3.6, 3.7); Chương 4 (Test 4, Test 5); Chương 5 (Mục 5.1); Tài liệu tham khảo. & Phối hợp Nguyễn Duy Khánh phần cloud và kiểm chứng toàn luồng CoreIoT. \\
 \hline
-Cả nhóm & Mục 1.3, 1.4, 4.3, 5.2, 5.3 và Phụ lục B. & Thống nhất số liệu và rà soát toàn văn. \\
+Cả nhóm & Chương 1 (Mục 1.3, 1.4); Chương 4 (Mục 4.3); Chương 5 (Mục 5.2, 5.3); Phụ lục A và Phụ lục B. & Thống nhất kiến trúc, đối chiếu số liệu và rà soát toàn văn. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Tổng hợp phụ trách theo mã yếu tố công nghệ}
+\label{sec:tong-hop-phu-trach-cong-nghe}
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\caption{Phân công chịu trách nhiệm theo từng mã yếu tố công nghệ đăng ký}
+\label{tab:phan-cong-yeu-to-cong-nghe}
+\begin{tabularx}{\textwidth}{|C{1.4cm}|L|P{3.6cm}|P{3.2cm}|}
+\hline
+\textbf{Mã} & \textbf{Yếu tố công nghệ} & \textbf{Phụ trách chính} & \textbf{Phối hợp} \\
+\hline
+T02 & Cảm biến sử dụng giao tiếp Modbus RS485 (\texttt{ODR1}) & Phan Quốc Huy & -- \\
+\hline
+T06 & Giao tiếp không dây sử dụng ESP-NOW & Phan Quốc Huy & -- \\
+\hline
+T08 & IoT Gateway hiện thực trên PC (\texttt{PC\_GateWay}) & Nguyễn Duy Khánh & Trương Đình Huấn \\
+\hline
+T09 & AI chạy trên IoT Gateway local (Edge AI) & Nguyễn Duy Khánh & -- \\
+\hline
+T10, N06 & Giao diện giám sát--điều khiển local & Trương Đình Huấn & Nguyễn Duy Khánh \\
+\hline
+T11, T12, T13 & Template/Dashboard, RuleChain và Notification CoreIoT & Trương Đình Huấn & -- \\
+\hline
+T14 & Cập nhật firmware OTA đa chặng & Trương Đình Huấn, Nguyễn Duy Khánh & Phan Quốc Huy (phía node) \\
+\hline
+T15 & Đồng bộ IoT Gateway trên CoreIoT với Gateway local & Nguyễn Duy Khánh, Trương Đình Huấn & -- \\
 \hline
 \end{tabularx}
 \end{table}

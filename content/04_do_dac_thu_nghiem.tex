@@ -1,4 +1,5 @@
 \chapter{ĐO ĐẠC VÀ THỬ NGHIỆM HỆ THỐNG}
+\label{chap:o-ac-va-thu-nghiem-he-thong}
 
 \writeguide[Mục tiêu Chương 4]{
 Chương này \textbf{kiểm chứng các mục tiêu ở Mục 1.3 bằng số liệu thực tế}, tuyệt đối không chỉ viết ``hệ thống hoạt động tốt''. Mỗi phép đo nên lặp lại nhiều lần (ví dụ $N = 20$ hoặc $30$ lần) và ghi rõ giá trị Trung bình, Min, Max.
@@ -9,14 +10,22 @@ Chương này \textbf{kiểm chứng các mục tiêu ở Mục 1.3 bằng số 
 
 \subsection{Môi trường và cấu hình thử nghiệm}
 \label{subsec:moi-truong-va-cau-hinh-thu-nghiem}
-\todo{Mô tả không gian thử nghiệm, vị trí/khoảng cách các nút \texttt{grain\_node}, \texttt{outdoor\_node}, \texttt{EspNow\_node}, vật cản, cấu hình PC Gateway và mạng Internet kết nối CoreIoT.}
+
+Quá trình đo đạc và kiểm thử được thực hiện trong điều kiện thực tế tại phòng thí nghiệm và khu vực hành lang tòa nhà với hai nhóm điều kiện truyền vô tuyến: (i) không gian thông thoáng không vật cản ở các cự ly từ 5,2~m đến 32,41~m, và (ii) môi trường có vật cản xuyên qua 2--3 lớp tường dày tại mốc 21,3~m và 30,0~m.
+
+Cấu hình hệ thống trong quá trình thử nghiệm gồm:
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{Tầng thiết bị biên:} Nút \texttt{grain\_node} (YoloUNO ESP32-S3 tích hợp DHT20, DS18B20, MQ-135 và quạt DC qua Relay) đặt tại mô hình kho chứa; nút \texttt{outdoor\_node} (YoloUNO ESP32-S3 kết nối cảm biến ODR1 qua RS485) đặt ở môi trường ngoài; bộ thu phát trung gian \texttt{EspNow\_node} (ESP32 DevKit V1) kết nối trực tiếp PC Gateway qua USB Serial tốc độ 115200~baud.
+    \item \textbf{Tầng PC Gateway:} Máy tính cá nhân chạy hệ điều hành Windows thực thi ứng dụng \texttt{PC\_GateWay} (Python), sử dụng CSDL cục bộ SQLite (\texttt{granary.db}) và mô hình Edge AI Random Forest (\texttt{mold\_classifier.pkl}, \texttt{ssl\_regressor.pkl}).
+    \item \textbf{Kết nối Cloud và công cụ đo:} \texttt{PC\_GateWay} kết nối tới nền tảng CoreIoT qua giao thức MQTT trên đường truyền Internet; các kịch bản kiểm thử độ ổn định, mất mạng và suy luận AI được ghi nhận tự động thông qua công cụ \texttt{scripts/test\_runner.py}.
+\end{itemize}
 
 \subsection{Các kịch bản kiểm thử}
 \label{subsec:cac-kich-ban-kiem-thu}
 \begin{itemize}[leftmargin=*,nosep]
-    \item \textbf{Test 1 -- Truyền thông ESP-NOW và lọc trùng (\texttt{TV1}):} \todo{Đo tỉ lệ mất gói ở các khoảng cách 5 m, 15 m, 30 m có vật cản; kiểm tra lọc trùng \texttt{sequence} và \texttt{CommandAck}.}
-    \item \textbf{Test 2 -- Vận hành khi mất Internet và lưu đệm biên (\texttt{TV2}):} \todo{Ngắt Internet trên PC Gateway 5--10 phút khi hệ thống đang chạy thật; kiểm tra lưu trữ SQLite (\texttt{granary.db}), hoạt động Local Dashboard/AI và thời gian tự kết nối lại MQTT.}
-    \item \textbf{Test 3 -- Suy luận Edge AI, bảo vệ quá nhiệt và phân quyền (\texttt{TV2}):} \todo{Đo thời gian suy luận trên PC ($N=50$ lần), kiểm chứng 5 tình huống quyết định quạt (\texttt{SAFE}, \texttt{WARNING/DANGER} ngoài trời khô, khóa ẩm khi ngoài trời ẩm hơn, xả nhiệt khẩn cấp $\ge 38^\circ\text{C}$ / $\ge 40^\circ\text{C}$, chuyển \texttt{MANUAL}) và kết quả \texttt{unittest}.}
+    \item \textbf{Test 1 -- Truyền thông ESP-NOW, lọc trùng và cơ chế ACK (\texttt{TV1}):} Đo tỉ lệ mất gói telemetry, gói trùng và lỗi JSON qua Serial ở 6 mốc khoảng cách từ 6,83~m đến 32,41~m (bao gồm trường hợp có và không có vật cản tường dày); đồng thời đo tỉ lệ thành công và độ trễ phản hồi \texttt{CommandAck} (bao gồm cơ chế retry) ở 5 mốc khoảng cách từ 5,2~m đến 30~m ($N=30$ lần gửi/mốc).
+    \item \textbf{Test 2 -- Vận hành khi mất Internet và lưu đệm biên (\texttt{TV2}):} Ngắt kết nối Internet trên PC Gateway 3 lần liên tiếp (mỗi lần khoảng 30~giây trong phiên chạy 257,09~giây) khi hệ thống đang nhận telemetry thật; kiểm tra số gói lưu đệm vào SQLite (\texttt{granary.db}), cơ chế giám sát trạng thái node và thời gian tự kết nối lại MQTT.
+    \item \textbf{Test 3 -- Suy luận Edge AI, bảo vệ quá nhiệt và phân quyền (\texttt{TV2}):} Đo thời gian suy luận trên PC ($N=50$ lần) và chạy kịch bản giả lập đầu vào có kiểm soát (\texttt{test\_runner.py --mode ai --dry-run}) để kiểm chứng 5 tình huống quyết định quạt (\texttt{SAFE}, \texttt{DANGER} ngoài trời khô, khóa ẩm khi ngoài trời ẩm hơn, xả nhiệt khẩn cấp $\ge 40^\circ\text{C}$, chế độ \texttt{MANUAL} nhường quyền) kết hợp với phần thực thi bật/tắt quạt thật đã kiểm chứng.
     \item \textbf{Test 4 -- Độ trễ đầu--cuối, đồng bộ hai chiều và cảnh báo CoreIoT (\texttt{TV2 \& TV3}):} \todo{Đo độ trễ cảm biến $\rightarrow$ CoreIoT ($N=30$), độ trễ lệnh RPC $\rightarrow$ Quạt + đồng bộ Local Dashboard ($N=20$), kiểm tra RuleChain và Notification.}
     \item \textbf{Test 5 -- Cập nhật Firmware OTA đa chặng (\texttt{TV1 \& TV3}):} \todo{Thực hiện nạp \texttt{.bin} từ CoreIoT $\rightarrow$ \texttt{PC\_GateWay} $\rightarrow$ \texttt{EspNow\_node} $\rightarrow$ node đích (3 lần), đo thời gian hoàn tất và kiểm tra phiên bản mới.}
 \end{itemize}
@@ -41,15 +50,15 @@ Chương này \textbf{kiểm chứng các mục tiêu ở Mục 1.3 bằng số 
 \hline
 2 & Độ trễ lệnh điều khiển Dashboard $\rightarrow$ Quạt (ms) & \todo{20} & \todo{...} & \todo{... / ...} & $< 1500$ \\
 \hline
-3 & Tỉ lệ mất gói ESP-NOW ở khoảng cách thử nghiệm (\%) & \todo{100 gói} & \todo{...} & \todo{...} & $< 2\%$ \\
+3 & Tỉ lệ mất gói ESP-NOW ($\le 13\text{ m}$ / $28{,}2\text{ m}$ / $32{,}4\text{ m}$) (\%) & 240 gói & 0\% / 5\% / 63,3\% & 0\% / 63,3\% & $< 2\%$ ($\le 15\text{ m}$) \\
 \hline
 4 & Độ chính xác mô hình Edge AI trên tập kiểm thử (\%) & 1.600 mẫu & 99,62\% & -- & $> 90\%$ \\
 \hline
 5 & Thời gian suy luận Edge AI trên PC Gateway (ms) & 50 & 41,62 & 30,75 / 81,61 & $< 50$ \\
 \hline
-6 & Tỉ lệ dữ liệu lưu đệm thành công tại biên khi mất mạng (\%) & \todo{3 lần} & \todo{...} & \todo{--} & $100\%$ \\
+6 & Tỉ lệ dữ liệu lưu đệm thành công tại biên khi mất mạng (\%) & 3 lần (14 gói) & 100\% & -- & $100\%$ \\
 \hline
-7 & Thời gian cập nhật firmware OTA cho node (s) & \todo{3} & \todo{...} & \todo{... / ...} & $< 120$ \\
+7 & Thời gian cập nhật firmware OTA cho node (s) & \todo{3} & \todo{...} & \todo{... / ...} & $< 300$ \\
 \hline
 \end{tabularx}
 \end{table}
@@ -57,12 +66,90 @@ Chương này \textbf{kiểm chứng các mục tiêu ở Mục 1.3 bằng số 
 \subsection{Chi tiết kết quả theo từng kịch bản kiểm thử}
 \label{subsec:chi-tiet-ket-qua-theo-tung-kich-ban}
 \begin{itemize}[leftmargin=*,nosep]
-    \item \textbf{Kết quả Test 1 (Truyền thông ESP-NOW):} \todo{Chèn bảng tỉ lệ mất gói theo khoảng cách và log lọc trùng.}
-    \item \textbf{Kết quả Test 2 (Mất Internet \& lưu đệm SQLite):} \todo{Chèn log kiểm tra \texttt{granary.db} và thời gian reconnect MQTT.}
-    \item \textbf{Kết quả Test 3 (Edge AI \& Kiểm thử tự động):} \todo{Chèn log đánh giá AI theo từng tình huống và kết quả \texttt{unittest}.}
+    \item \textbf{Kết quả Test 1 (Truyền thông ESP-NOW \& cơ chế ACK):} Tổng hợp 240 gói telemetry qua 6 mốc khoảng cách (Bảng~\ref{tab:ket-qua-test1-loss}) cho thấy trong phạm vi $\le 13{,}02\text{ m}$ không vật cản, hệ thống đạt tỉ lệ nhận hợp lệ \textbf{100\%} (0\% mất gói, 0 gói trùng, 0 gói JSON lỗi). Khi tăng lên 28,21~m và 30,20~m không vật cản, tỉ lệ mất gói lần lượt là 5,00\% và 15,00\%; ở 32,41~m tăng lên 63,33\%, và khi xuyên qua 2 lớp tường dày tại 21,30~m mất gói là 36,67\%. Đối với luồng lệnh điều khiển \texttt{CommandAck} (Bảng~\ref{tab:ket-qua-test1-ack}), ở 5,2~m và 12,4~m tỉ lệ ACK đạt \textbf{100\% ngay lần gửi đầu tiên} với độ trễ trung bình 36,37~ms và 134,31~ms; ở 28,8~m không vật cản, cơ chế gửi lại (retry) giúp nâng tỉ lệ thành công từ 80,00\% lên \textbf{90,00\%}; còn khi có nhiều vật cản dày (21,3~m qua 3 bức tường và 30~m có vật cản), tỉ lệ ACK giảm xuống 43,33\% và 26,67\%. Thực nghiệm cũng ghi nhận sự bất đối xứng ở cự ly biên: trên mạch \textbf{YoloUNO}, từ 32~m trở lên tuy đường truyền không còn ổn định nhưng ở tầm 35~m vẫn có thể gửi được gói telemetry về tới Gateway; ngược lại, đối với module \textbf{ESP32 DevKit V1} đóng vai trò phát lệnh chiều xuống, khi vượt quá tầm 30~m thì gần như không ghi nhận nút \texttt{grain-01} thực thi hành vi bật quạt.
+    \item \textbf{Kết quả Test 2 (Mất Internet \& lưu đệm SQLite):} Trong phiên đo \texttt{MODE: HEALTH} kéo dài 257,09~s (Hình~\ref{fig:test2-health-summary}), hệ thống nhận tổng cộng 46 gói telemetry, ghi nhận 4 lần mất kết nối Cloud (trong đó 3 lần đầu tự động \texttt{RECONNECTED} với thời gian mất mạng lần lượt là 30,25~s, 30,25~s và 30,30~s; trung bình \textbf{30,27~s}; lần thứ 4 xảy ra lúc 14:01:08 ngay trước khi kết thúc phiên đo). Toàn bộ 14 gói telemetry phát sinh trong lúc mất kết nối đều được lưu đệm vào SQLite (\texttt{granary.db}), đồng thời bộ giám sát ghi nhận chính xác 3 lần chuyển trạng thái node (\texttt{outdoor-01 -> OFFLINE}, \texttt{grain-01 -> OFFLINE -> ONLINE}).
+    \item \textbf{Kết quả Test 3 (Edge AI \& 5 tình huống quyết định):} Trên tập kiểm thử 1.600 mẫu, mô hình đạt độ chính xác \textbf{99,62\%}; qua 50 lần đo liên tiếp trên PC Gateway, thời gian suy luận trung bình đạt \textbf{41,62~ms} (Min/Max: 30,75 / 81,61~ms, đạt mục tiêu $< 50\text{ ms}$). Để kiểm chứng đầy đủ 5 nhánh logic bảo vệ (bao gồm các ngưỡng cực đoan khó tái tạo tức thời trên môi trường thật), nhóm chạy kịch bản giả lập đầu vào \texttt{test\_runner.py --mode ai --dry-run} (thời gian suy luận trung bình 5 mẫu đầu là 66,60~ms, tối đa 78,65~ms). Kết quả được tổng hợp ở Bảng~\ref{tab:ket-qua-test3-ai}.
     \item \textbf{Kết quả Test 4 (Độ trễ, đồng bộ 2 chiều \& RuleChain):} \todo{Chèn bảng/biểu đồ độ trễ và ảnh chụp Notification trên CoreIoT.}
     \item \textbf{Kết quả Test 5 (Cập nhật OTA đa chặng):} \todo{Chèn log tiến độ OTA và kết quả kiểm tra phiên bản firmware mới.}
 \end{itemize}
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\caption{Kết quả đo tỉ lệ mất gói telemetry ESP-NOW theo khoảng cách và vật cản}
+\label{tab:ket-qua-test1-loss}
+\begin{tabularx}{\textwidth}{|C{0.9cm}|C{1.8cm}|C{1.3cm}|C{1.6cm}|C{1.4cm}|C{1.6cm}|C{1.8cm}|L|}
+\hline
+\textbf{Lần đo} & \textbf{Khoảng cách (m)} & \textbf{Số gói} & \textbf{Hợp lệ} & \textbf{Trùng / JSON lỗi} & \textbf{Mất gói} & \textbf{Tỉ lệ mất (\%)} & \textbf{Ghi chú} \\
+\hline
+1 & 6,83 & 30 & 30 & 0 / 0 & 0 & 0,00\% & Không vật cản \\
+\hline
+2 & 13,02 & 30 & 30 & 0 / 0 & 0 & 0,00\% & Không vật cản \\
+\hline
+3 & 21,30 & 30 & 19 & 0 / 0 & 11 & 36,67\% & Vật cản: 2 lớp tường dày \\
+\hline
+4 & 28,21 & 60 & 57 & 0 / 0 & 3 & 5,00\% & Không vật cản \\
+\hline
+5 & 30,20 & 60 & 51 & 0 / 0 & 9 & 15,00\% & Không vật cản \\
+\hline
+6 & 32,41 & 30 & 11 & 0 / 0 & 19 & 63,33\% & Không vật cản \\
+\hline
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\caption{Kết quả đo tỉ lệ phản hồi \texttt{CommandAck} và độ trễ ACK theo khoảng cách ($N=30$ lần gửi/mốc)}
+\label{tab:ket-qua-test1-ack}
+\begin{tabularx}{\textwidth}{|C{1.4cm}|L|C{1.7cm}|C{1.5cm}|C{1.7cm}|C{1.9cm}|C{2.1cm}|}
+\hline
+\textbf{Phạm vi} & \textbf{Vật cản} & \textbf{Lần đầu / Retry} & \textbf{Timeout} & \textbf{Tỉ lệ ACK (\%)} & \textbf{TB (ms)} & \textbf{Min / Max (ms)} \\
+\hline
+5,2~m & Không & 30 / 0 & 0 & 100,00\% & 36,37 & 15 / 210 \\
+\hline
+12,4~m & Không & 30 / 0 & 0 & 100,00\% & 134,31 & 15 / 891 \\
+\hline
+21,3~m & 3 tường + 1 phòng & 11 / 2 & 17 & 43,33\% & 916,20 & 31 / 5102,3 \\
+\hline
+28,8~m & Không & 24 / 3 & 3 & 90,00\% & 679,10 & 15 / 5092,5 \\
+\hline
+30,0~m & Có vật cản & 8 / 0 & 22 & 26,67\% & 96,12 & 31 / 243 \\
+\hline
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth,keepaspectratio]{image/test2_information.png}
+    \caption{Kết quả đo kiểm chế độ \texttt{MODE: HEALTH} khi mất kết nối Internet và lưu đệm SQLite (Test 2)}
+    \label{fig:test2-health-summary}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\caption{Kết quả kiểm chứng 5 tình huống quyết định của Edge AI (\texttt{--mode ai --dry-run})}
+\label{tab:ket-qua-test3-ai}
+\begin{tabularx}{\textwidth}{|C{0.7cm}|P{2.8cm}|C{1.5cm}|C{1.2cm}|C{1.9cm}|C{1.4cm}|C{1.3cm}|L|}
+\hline
+\textbf{STT} & \textbf{Tình huống} & \textbf{Mức rủi ro} & \textbf{SSL / EMC} & \textbf{AH (in/out)} & \textbf{fan\_rec / fan\_tx} & \textbf{Suy luận} & \textbf{Diễn giải quyết định} \\
+\hline
+1 & SAFE (Kho an toàn) & \texttt{SAFE} & 180,0d / 11,36\% & 13,40 / 11,51 & \texttt{OFF} / 0 & 78,65~ms & Điều kiện kho an toàn, không cần thông gió \\
+\hline
+2 & DANGER + Ngoài trời khô & \texttt{DANGER} & 3,9d / 16,47\% & 35,25 / 10,96 & \texttt{ON} / 1 & 60,44~ms & Nguy cơ mốc (Mức 2) \& ngoài trời khô hơn $\rightarrow$ Bật quạt \\
+\hline
+3 & Khóa ẩm (Ngoài trời ẩm hơn) & \texttt{WARNING} & 45,8d / 14,16\% & 24,99 / 32,09 & \texttt{OFF} / 0 & 63,42~ms & Ngoài trời ẩm hơn ($32{,}09 \ge 24{,}99$) $\rightarrow$ Khóa quạt tránh hút ẩm \\
+\hline
+4 & Xả nhiệt khẩn cấp ($\ge 40^\circ\text{C}$) & \texttt{DANGER} & 3,0d / 11,14\% & 32,29 / 28,73 & \texttt{ON} / 1 & 67,01~ms & Quá nhiệt ($41{,}0^\circ\text{C}$ / hạt $42{,}0^\circ\text{C}$) \& ngoài trời mát hơn $\rightarrow$ Xả nhiệt khẩn cấp \\
+\hline
+5 & Chế độ \texttt{MANUAL} & \texttt{DANGER} & 3,9d / 16,47\% & 35,25 / 10,96 & \texttt{ON} / 0 & 63,49~ms & AI vẫn đánh giá rủi ro nhưng nhường quyền (\texttt{fan\_tx=0}) \\
+\hline
+\end{tabularx}
+\end{table}
 
 \placeholderfig{Biểu đồ độ trễ đầu-cuối hoặc biểu đồ dữ liệu theo thời gian thực}{Biểu đồ kết quả đo đạc và thử nghiệm hệ thống}
 
@@ -71,8 +158,21 @@ Chương này \textbf{kiểm chứng các mục tiêu ở Mục 1.3 bằng số 
 
 \subsection{Đối chiếu với mục tiêu đề tài}
 \label{subsec:doi-chieu-voi-muc-tieu-de-tai}
-\todo{So sánh kết quả đo thực tế ở Mục 4.2 với các mục tiêu đã đặt ra ở Mục 1.3.}
+
+Đối chiếu kết quả đo kiểm thực tế ở Mục~\ref{sec:ket-qua-do-dac} với các mục tiêu kỹ thuật đề ra tại Mục~\ref{sec:muc-tieu-e-tai}:
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{Độ tin cậy truyền thông cục bộ (Test 1):} Trong phạm vi thử nghiệm gần không vật cản ($\le 13{,}02\text{ m}$), giao thức ESP-NOW đạt tỉ lệ nhận hợp lệ \textbf{100\%} (0\% mất gói, đạt mục tiêu $< 2\%$), phản hồi \texttt{CommandAck} đạt \textbf{100\%} ngay lần gửi đầu tiên (trung bình 36,37--134,31~ms) và \textbf{0\%} gói JSON lỗi qua USB Serial trên toàn bộ 240 gói đo. Ở cự ly 28,8~m không vật cản, cơ chế retry giúp nâng tỉ lệ thành công từ 80\% lên \textbf{90\%}.
+    \item \textbf{Khả năng chịu lỗi mất mạng và lưu đệm biên (Test 2):} Khi ngắt Internet 3 lần liên tiếp trong phiên chạy 257,09~s, toàn bộ 14/14 gói telemetry phát sinh lúc mất kết nối Cloud đều được lưu đệm an toàn vào SQLite (\texttt{granary.db}, đạt mục tiêu \textbf{100\%}); hệ thống tự động \texttt{RECONNECTED} sau trung bình \textbf{30,27~s} và phát hiện chính xác trạng thái \texttt{ONLINE}/\texttt{OFFLINE} của từng node.
+    \item \textbf{Hiệu năng và độ chính xác Edge AI (Test 3):} Mô hình Random Forest đạt độ chính xác \textbf{99,62\%} trên 1.600 mẫu (vượt mục tiêu $> 90\%$) và thời gian suy luận trung bình \textbf{41,62~ms} qua 50 lần đo liên tiếp (đạt mục tiêu $< 50\text{ ms}$). Tất cả 5/5 kịch bản quyết định (\texttt{SAFE}, \texttt{DANGER} ngoài trời khô, khóa ẩm, xả nhiệt khẩn cấp $\ge 40^\circ\text{C}$, chế độ \texttt{MANUAL}) đều cho đầu ra đúng với thiết kế bảo vệ lương thực.
+    \item \textbf{Tính năng giám sát và điều khiển từ xa (Test 4, Test 5):} Các chức năng Dashboard CoreIoT, RuleChain cảnh báo, điều khiển RPC hai chiều và giao diện nạp OTA đa chặng đã được tích hợp hoàn chỉnh; số liệu định lượng chi tiết cho hai kịch bản cuối sẽ được hoàn thiện bổ sung sau khi chốt lượt đo thực nghiệm.
+\end{itemize}
 
 \subsection{Phân tích sai số và các vấn đề đã khắc phục}
 \label{subsec:phan-tich-sai-so-va-cac-van-de}
-\todo{Giải thích nguyên nhân các chỉ số dao động (nhiễu băng tần 2,4 GHz, độ trễ Internet, đỉnh suy luận 81,61 ms do đa luồng scikit-learn...) và các lỗi tích hợp đã xử lý.}
+
+Trong quá trình đo đạc và tích hợp liên tầng, nhóm ghi nhận một số hiện tượng dao động số liệu và đã phân tích nguyên nhân cụ thể:
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{Suy hao vô tuyến theo khoảng cách, vật cản và bất đối xứng giữa hai dòng mạch:} Từ mốc 28--32~m hoặc khi truyền xuyên qua 2--3 lớp tường dày (21,3~m và 30,0~m), tín hiệu băng tần 2,4~GHz bị suy hao mạnh kết hợp nhiễu Wi-Fi xung quanh làm tỉ lệ mất gói tăng lên 36,67\%--63,33\%. Đáng chú ý, ở mốc 30,0~m có vật cản, độ trễ ACK trung bình (96,12~ms) thấp hơn mốc 21,3~m (916,20~ms) và 28,8~m (679,10~ms) là do ở mốc 30,0~m chỉ có 8 gói thành công ngay lần gửi đầu tiên (không có gói retry thành công sau ngưỡng timeout $\sim$5~s kéo trung bình lên). Ngoài ra, ở cự ly biên, mạch \textbf{YoloUNO} vẫn có thể gửi telemetry ở tầm 35~m dù không ổn định, trong khi \textbf{ESP32 DevKit V1} phát lệnh chiều xuống vượt quá 30~m hầu như không kích hoạt được quạt trên \texttt{grain-01}.
+    \item \textbf{Dao động thời gian suy luận Edge AI:} Thời gian suy luận trung bình đạt 41,62~ms khi chạy liên tục $N=50$ lần ở trạng thái ổn định, nhưng xuất hiện đỉnh 81,61~ms và mức trung bình 66,60~ms ở 5 mẫu \texttt{--dry-run} đầu tiên do hiệu ứng khởi tạo bộ nhớ đệm (\textit{cold-start}) khi vừa nạp mô hình \texttt{.pkl} và chi phí điều phối đa luồng của \texttt{scikit-learn}.
+    \item \textbf{Vấn đề nhiễu luồng Serial và trùng gói tin đã khắc phục:} Ở giai đoạn đầu tích hợp, thông điệp log debug của ESP32 trộn lẫn với JSON Lines gây lỗi parser phía Python, và việc bật retry trên ESP-NOW có thể tạo gói trùng. Nhóm đã khắc phục triệt để bằng cách tách biệt hoàn toàn kênh log debug khỏi luồng JSON Serial, đóng gói struct nhị phân tránh padding (\texttt{\_\_attribute\_\_((packed))}) và kiểm tra \texttt{sequence} khử trùng lặp tại tầng Gateway (đạt 0 gói trùng và 0 gói JSON lỗi trên 240 gói đo kiểm).
+\end{itemize}

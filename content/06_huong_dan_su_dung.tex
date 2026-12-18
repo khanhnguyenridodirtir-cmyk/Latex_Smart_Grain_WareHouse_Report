@@ -1,48 +1,101 @@
 \chapter{HƯỚNG DẪN SỬ DỤNG MÃ NGUỒN}
 
 \writeguide[Mục tiêu Chương 6]{
-Nội dung chương này phải \textbf{đồng bộ với file \texttt{README.md} trên GitHub}. Mục tiêu: một người khác có thể tự cài đặt, cấu hình và chạy lại toàn bộ hệ thống chỉ bằng cách làm theo hướng dẫn bên dưới.
+Nội dung chương này được đồng bộ trực tiếp từ kho mã nguồn GitHub của nhóm nhằm giúp người đọc có thể tự cài đặt, cấu hình, biên dịch và vận hành lại toàn bộ hệ thống Smart Warehouse.
 }
 
 \section{Đường dẫn và cấu trúc thư mục}
-Kho mã nguồn trên GitHub: \url{https://github.com/...} \todo{Điền link GitHub chính xác}
+\label{sec:duong-dan-va-cau-truc-thu-muc}
 
-\begin{lstlisting}[language=bash,caption={Cấu trúc thư mục mã nguồn dự án Smart Warehouse}]
-smart-warehouse/
+Kho mã nguồn chính thức trên GitHub: \url{https://github.com/khanhnguyenridodirtir-cmyk/Smart_WareHouse}
+
+\begin{lstlisting}[language=bash,caption={Cấu trúc thư mục thực tế của kho mã nguồn Smart\_WareHouse}]
+Smart_WareHouse/
+|-- boards/
+|   +-- yolo_uno.json              # Dinh nghia board YoloUNO (ESP32-S3)
+|-- include/
+|   |-- Board_Pins.h               # Khai bao chan GPIO cho tung node
+|   |-- protocol.h                 # Dinh nghia goi tin nhi phan ESP-NOW
+|   +-- system.h                   # Hang so he thong dung chung
+|-- lib/
+|   |-- GatewayLink/               # Thu vien giao tiep ESP-NOW & ACK
+|   +-- OtaUpdater/                # Thu vien nhan chunk va nap OTA Flash
 |-- src/
-|   |-- grain_node/        # Firmware node cam bien trong kho + quat demo
-|   |-- outdoor_node/      # Firmware node cam bien ngoai kho
-|   |-- EspNow_node/       # Firmware ESP32 ESP-NOW Gateway
-|   |-- PC_GateWay/        # Ung dung PC Gateway (Serial, Edge AI, CoreIOT)
-|   +-- shared/            # Ma dung chung cho firmware
-|-- include/               # Cau hinh va khai bao giao thuc firmware
-|-- boards/                # Dinh nghia board PlatformIO
-|-- coreiot/               # File export Dashboard, RuleChain (JSON)
-+-- platformio.ini         # Cau hinh moi truong build firmware
+|   |-- grain_node/                # Firmware node trong kho + quat demo
+|   |-- outdoor_node/              # Firmware node ngoai kho (Modbus RS485)
+|   |-- EspNow_node/               # Firmware ESP32 DevKit V1 Gateway
+|   |-- shared/                    # Ma nguon firmware dung chung
+|   |-- PC_GateWay/                # Ung dung PC Gateway (Python + Edge AI)
+|   |   |-- app/                   # Core pipeline, AI, Cloud, Dashboard, OTA
+|   |   |-- data/                  # Model .pkl, firmware .bin, granary.db
+|   |   |-- scripts/               # train_ai_model.py, evaluate_ai_model.py
+|   |   |-- tests/                 # Bo kiem thu unit test & OTA gia lap
+|   |   |-- .env.example           # Mau bien moi truong ket noi CoreIoT/COM
+|   |   +-- requirements.txt       # Danh sach thu vien Python
+|   +-- CoreIoT/
+|       |-- exports/               # File JSON device_profiles, rulechains, dashboards
+|       +-- screenshots/           # Anh chup giao dien CoreIoT
+|-- platformio.ini                 # Cau hinh 3 moi truong build PlatformIO
++-- Readme.md                      # Tai lieu tong quan du an
 \end{lstlisting}
 
 \section{Yêu cầu môi trường}
-\writeguide{
-Liệt kê phần cứng (3 mạch YoloUNO ESP32-S3, cảm biến, cáp USB) và phần mềm kèm phiên bản (VS Code + PlatformIO CLI, Python 3.10+, các thư viện Python trong \texttt{requirements.txt}, tài khoản CoreIOT).
-}
-\todo{Viết nội dung Mục 6.2}
+\label{sec:yeu-cau-moi-truong}
+
+Để biên dịch, nạp firmware và vận hành đầy đủ hệ thống, cần chuẩn bị:
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{Phần cứng:} 02 mạch YoloUNO (ESP32-S3) cho \texttt{grain\_node} và \texttt{outdoor\_node}; 01 mạch ESP32 DevKit V1 cho \texttt{EspNow\_node}; các cảm biến (DHT20, DS18B20, MQ-135, ODR1 RS485 kèm mạch chuyển UART--RS485), quạt DC + Relay, LED/Buzzer, cáp USB kết nối PC và máy tính Windows.
+    \item \textbf{Môi trường Firmware:} Visual Studio Code tích hợp tiện ích \textbf{PlatformIO IDE} (hoặc PlatformIO CLI), nền tảng \texttt{espressif32} với framework Arduino; các thư viện tự động tải qua \texttt{platformio.ini} gồm \texttt{OneWire}, \texttt{DallasTemperature}, \texttt{ModbusMaster} và \texttt{ArduinoJson}.
+    \item \textbf{Môi trường PC Gateway:} Python 3.10 trở lên cùng các thư viện trong \texttt{requirements.txt} (\texttt{paho-mqtt==2.1.0}, \texttt{pyserial==3.5}, \texttt{python-dotenv}, \texttt{pydantic}, \texttt{numpy}, \texttt{scikit-learn}, \texttt{joblib}, \texttt{fastapi}, \texttt{uvicorn}, \texttt{python-multipart}).
+    \item \textbf{Nền tảng Cloud:} Tài khoản truy cập máy chủ \texttt{app.coreiot.io} (hoặc ThingsBoard tương thích) và Access Token của thiết bị Gateway.
+\end{itemize}
 
 \section{Cài đặt và cấu hình}
-\writeguide{
-Hướng dẫn từng bước: clone repo, cài đặt thư viện Python, tạo file cấu hình từ file mẫu (\texttt{.env.example}, \texttt{config.example.h}), điền Access Token của Gateway trên CoreIOT, import Dashboard và RuleChain JSON. \textbf{Lưu ý:} Không đưa mật khẩu hoặc token thật lên GitHub.
-}
-\todo{Viết nội dung Mục 6.3}
+\label{sec:cai-dat-va-cau-hinh}
+
+\begin{enumerate}[leftmargin=*,nosep]
+    \item \textbf{Tải mã nguồn và cấu hình môi trường Python cho \texttt{PC\_GateWay}:}
+\begin{lstlisting}[language=bash,caption={Clone mã nguồn và cài đặt môi trường ảo Python trên Windows PowerShell}]
+git clone https://github.com/khanhnguyenridodirtir-cmyk/Smart_WareHouse.git
+cd Smart_WareHouse/src/PC_GateWay
+
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+copy .env.example .env
+\end{lstlisting}
+    \item \textbf{Điền thông tin cấu hình \texttt{.env}:} Mở tệp \texttt{src/PC\_GateWay/.env} (tệp này nằm trong \texttt{.gitignore} để bảo mật, tuyệt đối không đưa Access Token thật lên GitHub) và cập nhật các tham số:
+    \begin{itemize}[leftmargin=*,nosep]
+        \item \texttt{COREIOT\_HOST=app.coreiot.io}, \texttt{COREIOT\_PORT=1883}.
+        \item \texttt{COREIOT\_ACCESS\_TOKEN}: Điền Access Token của thiết bị Gateway đã tạo trên CoreIoT.
+        \item \texttt{SERIAL\_PORT}: Chọn đúng cổng COM của mạch \texttt{EspNow\_node} (ví dụ \texttt{COM3} hoặc \texttt{COM16}), tốc độ mặc định \texttt{SERIAL\_BAUDRATE=115200}.
+    \end{itemize}
+    \item \textbf{Nhập cấu hình trên nền tảng CoreIoT:} Đăng nhập \texttt{app.coreiot.io}, lần lượt import các tệp JSON trong thư mục \texttt{src/CoreIoT/exports/} theo thứ tự: (i) \texttt{device\_profiles/}, (ii) \texttt{rulechains/}, và (iii) \texttt{dashboards/}; sau đó sao chép Access Token của Gateway điền vào tệp \texttt{.env}.
+    \item \textbf{Kiểm tra cổng COM cho firmware:} Trong \texttt{platformio.ini}, kiểm tra hoặc chỉnh lại tham số \texttt{upload\_port} cho ba môi trường \texttt{grain\_node}, \texttt{outdoor\_node} và \texttt{gateway} tương ứng với máy tính đang nạp.
+\end{enumerate}
 
 \section{Biên dịch, nạp và vận hành}
-\begin{lstlisting}[language=bash,caption={Các lệnh mẫu biên dịch, nạp firmware và khởi chạy PC Gateway}]
-# 1. Build and upload firmware for each node (PlatformIO)
+\label{sec:bien-dich-nap-va-van-hanh}
+
+\begin{lstlisting}[language=bash,caption={Lệnh biên dịch, nạp firmware PlatformIO và khởi chạy PC Gateway}]
+# 1. Build and upload firmware from repository root (PlatformIO)
 pio run -e grain_node -t upload
 pio run -e outdoor_node -t upload
 pio run -e gateway -t upload
 
-# 2. Install dependencies and start PC Gateway
+# 2. Start PC_GateWay from src/PC_GateWay
 cd src/PC_GateWay
-pip install -r requirements.txt
-python main.py
+python -m app.main
+
+# 3. Optional: Retrain AI model or run unit tests
+python -m scripts.train_ai_model
+python -m unittest tests/test_coreiot_gateway.py -v
+python tests/test_ota_virtual.py
 \end{lstlisting}
-\todo{Cập nhật đúng tên environment trong \texttt{platformio.ini} và lệnh chạy thực tế của \texttt{PC\_GateWay}}
+
+\noindent\textbf{Thứ tự vận hành chuẩn:}
+\begin{enumerate}[leftmargin=*,nosep]
+    \item Cấp nguồn cho \texttt{grain\_node} và \texttt{outdoor\_node}; cắm \texttt{EspNow\_node} vào cổng USB của máy tính (đảm bảo không mở song song Serial Monitor khác chiếm cổng COM).
+    \item Chạy lệnh \texttt{python -m app.main} trong thư mục \texttt{src/PC\_GateWay}. Quan sát terminal xác nhận đã mở cổng Serial 115200~baud, nạp mô hình AI thành công và kết nối MQTT tới \texttt{app.coreiot.io}.
+    \item Mở trình duyệt truy cập \url{http://127.0.0.1:8000} để giám sát Local Web Dashboard, đồng thời mở Dashboard trên CoreIoT để theo dõi dữ liệu đồng bộ hai chiều, cảnh báo RuleChain và điều khiển quạt/nạp OTA từ xa.
+\end{enumerate}

@@ -164,7 +164,7 @@ Nhiệt độ không khí cao & \texttt{msg.air\_temperature\_c != null \&\& msg
 \subsection{Cập nhật firmware OTA (T14)}
 \label{subsec:cap-nhat-firmware-ota}
 
-Vì các nút cảm biến (\texttt{grain-01}, \texttt{outdoor-01}) vận hành hoàn toàn trên mạng không dây ESP-NOW mà không kết nối Wi-Fi, nhóm triển khai quy trình cập nhật firmware từ xa đa chặng theo kiến trúc \textit{CoreIoT $\rightarrow$ \texttt{PC\_GateWay} $\rightarrow$ \texttt{EspNow\_node} $\rightarrow$ Node đích} với bốn bước phối hợp chặt chẽ:
+Nhóm đặt giả định thực tế rằng trong các khu vực nhà kho lương thực có diện tích rộng lớn với nhiều kho chứa phân tán, việc triển khai hạ tầng Wi-Fi phủ sóng toàn bộ tới từng vị trí cảm biến rất tốn kém và khó bảo đảm ổn định. Do đó, nhóm lựa chọn phương án \textbf{nạp firmware OTA qua giao thức ESP-NOW}: tệp chương trình (\texttt{.bin}) được cắt thành nhiều gói dữ liệu nhỏ và truyền liên tục qua \texttt{EspNow\_node} đến từng node đích (\texttt{grain-01}, \texttt{outdoor-01}) mà không cần node kết nối Wi-Fi trực tiếp. Quy trình nạp đa chặng theo kiến trúc \textit{CoreIoT $\rightarrow$ \texttt{PC\_GateWay} $\rightarrow$ \texttt{EspNow\_node} $\rightarrow$ Node đích} gồm bốn bước phối hợp chặt chẽ:
 
 \begin{enumerate}[leftmargin=*,nosep]
     \item \textbf{Khởi tạo từ Custom Control Widget trên CoreIoT (\texttt{ota\_firmware\_panel.json}):} Nhóm xây dựng widget điều khiển tùy biến \texttt{OTA Firmware Panel} (\texttt{tenant.ota\_firmware\_panel}, loại \texttt{rpc}) đặt trực tiếp trên Dashboard. Giao diện cho phép chọn thiết bị đích (\texttt{grain-01}, \texttt{outdoor-01}, \texttt{grain-02} hoặc tự nhập mã nút), chọn tệp \texttt{.bin} trong thư mục \texttt{data/firmware/} hoặc nhập đường dẫn/URL firmware, sau đó nhấn \textit{Nạp OTA} để gọi lệnh RPC hai chiều \texttt{ota.start} (timeout 10~s, mẫu bản tin ở Listing~\ref{lst:ota-start-rpc}).
@@ -238,4 +238,15 @@ Thay vì chỉ phụ thuộc vào widget có sẵn trên nền tảng đám mây
 \begin{itemize}[leftmargin=*,nosep]
     \item \textbf{Phát hiện sự kiện theo thời gian thực (\textit{Event Detection}):} Giao diện liên kết trực tiếp với \texttt{Dispatcher}, \texttt{HealthMonitor} và \texttt{AIController} để phát hiện tức thời các sự kiện: (1) nút cảm biến chuyển trạng thái \texttt{ONLINE}/\texttt{OFFLINE}; (2) thay đổi mức rủi ro nấm mốc (\texttt{SAFE}/\texttt{WARNING}/\texttt{DANGER}) hoặc cảnh báo quá nhiệt kèm lý do suy luận; (3) chuyển đổi phân quyền \texttt{AUTO}/\texttt{MANUAL} và thay đổi trạng thái quạt; (4) tiến trình nạp firmware OTA (\texttt{ota\_state}, \texttt{ota\_progress}).
     \item \textbf{Ghi nhận và lưu trữ sự kiện (\textit{Event Recording}):} Toàn bộ lệnh điều khiển, sự kiện chuyển chế độ và trạng thái phản hồi (\texttt{ACK} / lỗi) được cập nhật liên tục lên bảng nhật ký trên giao diện Web (lưu 50 bản ghi gần nhất để quan sát nhanh), đồng thời được ghi bền vững vào cơ sở dữ liệu SQLite (\texttt{data/granary.db}) thông qua \texttt{TelemetryRepository} và \texttt{CommandRepository} nhằm phục vụ truy vết và kiểm tra lịch sử vận hành.
+\end{itemize}
+
+\subsection{Giao diện nạp OTA tại biên và đồng bộ với CoreIoT}
+\label{subsec:giao-dien-nap-ota-dong-bo-coreiot}
+
+Bên cạnh khả năng kích hoạt từ xa trên CoreIoT, giao diện Local Dashboard tại biên (Hình~\ref{fig:local-dashboard-low}) cũng tích hợp khu vực điều khiển nạp firmware OTA trực tiếp thông qua khối \texttt{DashboardCommand}. Người vận hành có thể chọn nút đích (\texttt{grain-01}, \texttt{outdoor-01} hoặc các nút mở rộng), chỉ định tệp nhị phân \texttt{.bin} và theo dõi trực tiếp thanh tiến trình phần trăm (\texttt{ota\_progress}), chỉ số mảnh đã truyền (\texttt{ota\_chunk}) cùng trạng thái phiên nạp (\texttt{STARTING} $\rightarrow$ \texttt{UPDATING} $\rightarrow$ \texttt{COMPLETED}/\texttt{FAILED}) qua kênh WebSocket thời gian thực mà không cần tải lại trang.
+
+Để bảo đảm tính nhất quán giữa vận hành tại chỗ và giám sát từ xa, toàn bộ tiến trình OTA được đồng bộ hai chiều giữa Local Dashboard và CoreIoT:
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{Khởi tạo thống nhất từ một nguồn (\textit{Single Source of Truth}):} Dù lệnh nạp được bấm từ Local Dashboard hay gửi từ Widget \texttt{OTA Firmware Panel} trên CoreIoT (RPC \texttt{ota.start}), yêu cầu đều đi qua bộ điều phối \texttt{OTAManager} tại \texttt{PC\_GateWay}; cơ chế khóa phiên (\texttt{is\_busy}) tự động từ chối yêu cầu chồng chéo khi đang có một phiên nạp khác diễn ra.
+    \item \textbf{Đồng bộ trạng thái thời gian thực:} Trong suốt quá trình cắt chương trình và gửi liên tục các gói mảnh qua \texttt{EspNow\_node}, \texttt{OTAManager} phát đồng thời sự kiện cập nhật lên Local Dashboard (qua WebSocket) và gọi \texttt{CoreIoT\_CUC.sync\_ota\_progress()} để đẩy ba khóa \texttt{ota\_state}, \texttt{ota\_progress}, \texttt{ota\_chunk} lên CoreIoT (qua MQTT). Nhờ đó, người quản trị trên Cloud và kỹ thuật viên tại kho luôn quan sát cùng một tiến độ và kết quả cập nhật firmware.
 \end{itemize}
