@@ -1,53 +1,226 @@
 \section{Nền tảng CoreIOT (T11, T12, T13, T14, T15)}
-\writeguide{
-Mỗi mục con bắt buộc phải có \textbf{ảnh chụp màn hình cấu hình} và \textbf{kết quả hoạt động thực tế} để làm minh chứng chấm điểm.
-}
+\label{sec:nen-tang-coreiot}
 
-\subsection{Device Profile, Template và Dashboard (T11, T15)}
-\writeguide{
-Trình bày:
+Toàn bộ cấu hình trên nền tảng \textbf{CoreIoT} (\texttt{app.coreiot.io}) bao gồm Device Profiles, Dashboard, Custom Widget OTA và RuleChain được nhóm đóng gói xuất ra định dạng JSON trong thư mục \texttt{src/CoreIoT/exports/} để thuận tiện sao lưu và tái triển khai, đồng thời liên kết trực tiếp với gói \texttt{app/cloud/} của \texttt{PC\_GateWay}.
+
+\subsection{Device Profile, thiết bị Gateway và Dashboard (T11, T15)}
+\label{subsec:device-profile-dashboard}
+
+\subsubsection*{1. Cấu hình Device Profile và đồng bộ thiết bị qua Gateway API (T15)}
+
+Trên CoreIoT, nhóm khởi tạo 3 \textbf{Device Profile} (kiểu \texttt{DEFAULT}, giao thức truyền \texttt{DEFAULT}) và 4 thiết bị quản lý tương ứng như tổng hợp trong Bảng~\ref{tab:coreiot-devices} (minh họa ở Hình~\ref{fig:coreiot-devices}). Trong đó, \texttt{pc-gateway-01} được kích hoạt tùy chọn \textbf{Là Gateway} để đóng vai trò cầu nối MQTT duy nhất giữa mạng cảm biến cục bộ và nền tảng đám mây.
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\caption{Danh sách thiết bị và Device Profile cấu hình trên CoreIoT}
+\label{tab:coreiot-devices}
+\begin{tabularx}{\textwidth}{|P{2.7cm}|P{2.5cm}|C{1.8cm}|L|}
+\hline
+\textbf{Tên thiết bị} & \textbf{Device Profile} & \textbf{Là Gateway} & \textbf{Vai trò trong hệ thống} \\
+\hline
+\texttt{pc-gateway-01} & \texttt{PC Gateway} & Có & Trung chuyển telemetry từ \texttt{PC\_GateWay} lên CoreIoT và tiếp nhận, định tuyến lệnh RPC xuống các nút con \\
+\hline
+\texttt{grain-01} & \texttt{Grain Node} & Không & Nút cảm biến môi trường, nhiệt độ khối hạt và chấp hành quạt khu vực kho 1 \\
+\hline
+\texttt{grain-02} & \texttt{Grain Node} & Không & Nút cảm biến và điều khiển quạt khu vực kho 2 (mở rộng đa kho) \\
+\hline
+\texttt{outdoor-01} & \texttt{Outdoor Node} & Không & Nút cảm biến nhiệt độ và độ ẩm môi trường ngoài trời \\
+\hline
+\end{tabularx}
+\end{table}
+
+Cơ chế đồng bộ hai chiều giữa \texttt{PC\_GateWay} và CoreIoT (\texttt{T15}) được hiện thực hóa bởi bốn mô-đun trong thư mục \texttt{src/PC\_GateWay/app/cloud/}:
 \begin{itemize}[leftmargin=*,nosep]
-    \item Cách tạo Gateway Device (\texttt{gw-01}) và các thiết bị con (\texttt{grain-01}, \texttt{outdoor-01}) đồng bộ với PC Gateway (T15).
-    \item Cấu hình Device Profile, Template và thiết kế Dashboard giám sát: biểu đồ nhiệt độ không khí vs nhiệt độ khối lương thực, độ ẩm trong/ngoài kho, chất lượng không khí, kết quả cảnh báo từ Edge AI và nút điều khiển quạt từ xa (RPC).
+    \item \textbf{\texttt{CloudCoreIoT} (\texttt{cloud\_core\_iot.py}):} Thiết lập kết nối MQTT bất đồng bộ (\texttt{paho-mqtt}, \texttt{QoS = 1}, \texttt{keepalive = 60~s}) tới \texttt{app.coreiot.io:1883} bằng Access Token của \texttt{pc-gateway-01}, hỗ trợ tự động kết nối lại theo độ trễ lũy tiến (2--30~s) khi mạng gián đoạn và đăng ký lắng nghe đồng thời hai topic \texttt{v1/gateway/rpc} và \texttt{v1/devices/me/rpc/request/+}.
+    \item \textbf{\texttt{CoreIoT\_CUC} (\texttt{core\_iot\_cuc.py}) và \texttt{DataTransform} (\texttt{data\_transform.py}):} Khi phiên MQTT được thiết lập, hệ thống tự động phát bản tin khai báo thiết bị con lên topic \texttt{v1/gateway/connect}, sau đó lắng nghe các sự kiện nội bộ từ \texttt{Dispatcher} (\texttt{telemetry\_received}, \texttt{ai\_evaluated}, \texttt{node\_status\_changed}, \texttt{command\_ack\_received}) để chuẩn hóa, kiểm tra miền giá trị hợp lệ (nhiệt độ trong khoảng $-40^\circ\text{C}$ đến $85^\circ\text{C}$, độ ẩm 0--100\%) và đóng gói đẩy lên topic \texttt{v1/gateway/telemetry}. Tập khóa telemetry chuẩn hóa gồm: \texttt{air\_temperature\_c}, \texttt{grain\_temperature\_c}, \texttt{air\_humidity\_pct}, \texttt{air\_quality\_ppm}, \texttt{fan\_status}, \texttt{mold\_risk} (\texttt{LOW}/\texttt{MEDIUM}/\texttt{HIGH}), \texttt{node\_status} (\texttt{ONLINE}/\texttt{OFFLINE}), \texttt{control\_mode} (\texttt{AUTO}/\texttt{MANUAL}), \texttt{manual\_remaining\_s}, \texttt{outdoor\_temperature\_c}, \texttt{outdoor\_humidity\_pct} cùng nhóm khóa OTA (\texttt{ota\_progress}, \texttt{ota\_state}, \texttt{ota\_chunk}).
+    \item \textbf{\texttt{CommandRPC} (\texttt{command\_rpc.py}) và đồng bộ trạng thái Local $\leftrightarrow$ Cloud:} Khi người dùng thao tác trên Dashboard CoreIoT, \texttt{CommandRPC} bóc tách gói RPC cho ba phương thức \texttt{fan.set}, \texttt{mode.set} và \texttt{ota.start}, cập nhật bộ phân quyền \texttt{DataflowTraffic}, chuyển tiếp lệnh xuống \texttt{CommandManager} (hoặc \texttt{OTAManager}) và gửi phản hồi ACK ngay lên CoreIoT để tránh lỗi quá hạn trên giao diện web. Đồng thời, sự kiện \texttt{cloud\_rpc\_executed} được phát lên \texttt{Dispatcher} để cập nhật tức thời Local Dashboard; ở chiều ngược lại, mọi thao tác thủ công trên Local Dashboard đều gọi \texttt{sync\_local\_control()} và bộ đếm \texttt{process\_manual\_timers()} tự động trả quyền về \texttt{AUTO} khi hết thời gian giữ để hai giao diện luôn đồng nhất.
 \end{itemize}
-}
-\todo{Viết nội dung Mục 3.6.1}
-\placeholderfig{Ảnh chụp Dashboard CoreIOT hiển thị dữ liệu trong/ngoài kho và widget điều khiển}{Dashboard giám sát và điều khiển hệ thống trên CoreIOT}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.95\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=7.5cm,keepaspectratio]{image/coreiot/devices.jpg}
+        \caption{Danh sách thiết bị quản lý (\texttt{pc-gateway-01}, \texttt{grain-01}, \texttt{grain-02}, \texttt{outdoor-01}) và Device Profile}
+        \label{fig:coreiot-devices-list}
+    \end{subfigure}
+    \vspace{0.3cm}
+    \begin{subfigure}[b]{0.95\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=8.2cm,keepaspectratio]{image/coreiot/telemetry_gateway.jpg}
+        \caption{Dữ liệu Telemetry mới nhất đồng bộ qua thiết bị Gateway \texttt{pc-gateway-01}}
+        \label{fig:coreiot-devices-telemetry}
+    \end{subfigure}
+    \caption{Cấu hình thiết bị Gateway, các thiết bị con và dữ liệu Telemetry đồng bộ trên CoreIoT (\texttt{T15})}
+    \label{fig:coreiot-devices}
+\end{figure}
+
+\subsubsection*{2. Thiết kế Dashboard giám sát và điều khiển từ xa (T11)}
+
+Dashboard chính \texttt{Smart Grain Warehouse} (\texttt{exports/dashboards/smart\_grain\_warehouse.json}, minh họa ở Hình~\ref{fig:coreiot-dashboard}) được bố cục trên hệ lưới 24 cột, cấu hình cửa sổ thời gian thực 30 giây và sử dụng 3 \textbf{Entity Alias} để hỗ trợ mở rộng nhiều kho:
+\begin{itemize}[leftmargin=*,nosep]
+    \item \texttt{All Grain Nodes}: lọc tự động toàn bộ thiết bị thuộc hồ sơ \texttt{Grain Node} để hiển thị trong bảng danh sách kho.
+    \item \texttt{Selected Grain Node}: định danh thực thể theo trạng thái (\texttt{stateEntity}, tham số \texttt{selectedGrainNode}), cho phép người dùng nhấp chọn một kho bất kỳ trong bảng để tự động chuyển toàn bộ thẻ chỉ số, biểu đồ và nút điều khiển sang kho tương ứng.
+    \item \texttt{OutdoorStation}: trỏ trực tiếp tới trạm đo ngoài trời \texttt{outdoor-01} để làm tham chiếu chung cho toàn bộ các kho.
+\end{itemize}
+
+Các widget trên Dashboard được tổ chức thành bốn nhóm chức năng trực quan:
+\begin{enumerate}[leftmargin=*,nosep]
+    \item \textbf{Bảng tổng quan danh sách kho (\texttt{Entities table}):} Hiển thị đồng thời tất cả các kho (\texttt{grain-01}, \texttt{grain-02}, \ldots) với trạng thái kết nối \texttt{ONLINE}/\texttt{OFFLINE}, nhiệt độ kho, nhiệt độ khối hạt, độ ẩm, chất lượng không khí, trạng thái quạt và mức nguy cơ nấm mốc; tích hợp hành động \texttt{ChangeGrain} khi nhấp chuột vào từng dòng.
+    \item \textbf{Nhóm thẻ chỉ số tức thời (\texttt{Value card}):} Trình bày riêng biệt hai khu vực gồm môi trường ngoài trời (\textit{Nhiệt độ ngoài trời}, \textit{Độ ẩm ngoài trời}) và thông số chi tiết của kho đang chọn (\textit{Nhiệt độ không khí trong kho}, \textit{Nhiệt độ khối lương thực}, \textit{Độ ẩm trong kho}, \textit{Chất lượng không khí trong kho} theo đơn vị ppm, \textit{Nguy cơ nấm mốc}, \textit{Trạng thái quạt}, \textit{Trạng thái điều khiển} và \textit{Thời gian đếm ngược tự động đặt về Auto}).
+    \item \textbf{Nhóm biểu đồ chuỗi thời gian và bảng lịch sử:} Gồm biểu đồ \textit{Lịch sử nhiệt độ theo thời gian} (so sánh trực quan đường nhiệt độ không khí và nhiệt độ khối lương thực), biểu đồ \textit{Lịch sử độ ẩm theo thời gian}, bảng \textit{Lịch sử nguy cơ nấm mốc \& Điều khiển quạt} và bảng cảnh báo \textit{Alarms table}.
+    \item \textbf{Nhóm điều khiển RPC từ xa:} Bao gồm nút công tắc nguồn \textit{Điều khiển quạt} (đồng bộ trạng thái từ \texttt{fan\_status} và gửi RPC \texttt{fan.set} với \texttt{\{"enabled": true/false\}}, kết quả kiểm thử ở Hình~\ref{fig:coreiot-rpc-fan}), cụm 5 nút \texttt{Command button} chuyển chế độ (\textit{Auto}, \textit{Manual 2m}, \textit{Manual 5m}, \textit{Manual 25m}, \textit{Manual 1h} gửi RPC \texttt{mode.set} với \texttt{duration\_s} tương ứng 0, 120, 300, 1500, 3600 giây) và cụm \textit{Nạp Firmware OTA}.
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.95\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=8.2cm,keepaspectratio]{image/coreiot/dashboard_1.jpg}
+        \caption{Phần trên Dashboard: danh sách kho, thẻ thông số trong/ngoài kho và cụm điều khiển RPC}
+        \label{fig:coreiot-dashboard-top}
+    \end{subfigure}
+    \vspace{0.3cm}
+    \begin{subfigure}[b]{0.95\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=8.2cm,keepaspectratio]{image/coreiot/dashboard_2.jpg}
+        \caption{Phần giữa Dashboard: biểu đồ lịch sử nhiệt độ, độ ẩm và bảng lịch sử vận hành}
+        \label{fig:coreiot-dashboard-mid}
+    \end{subfigure}
+    \caption{Dashboard giám sát đa kho và điều khiển quạt từ xa qua RPC trên CoreIoT (\texttt{T11})}
+    \label{fig:coreiot-dashboard}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=8.5cm,keepaspectratio]{image/coreiot/test_rpc_fan.jpg}
+    \caption{Kiểm thử tiếp nhận lệnh RPC \texttt{fan.set} từ CoreIoT và cập nhật trạng thái quạt ngược lên Telemetry}
+    \label{fig:coreiot-rpc-fan}
+\end{figure}
 
 \subsection{RuleChain (T12) và cảnh báo Notification (T13)}
-\writeguide{
-Chụp sơ đồ RuleChain trên CoreIOT, giải thích từng node xử lý: lọc/kiểm tra ngưỡng nhiệt độ khối lương thực, so sánh chênh lệch trong--ngoài kho, lưu alarm, kích hoạt RPC điều khiển quạt tự động (khi có cấu hình) và gửi Notification cảnh báo (T13) kèm ảnh chụp thông báo nhận được.
-}
-\todo{Viết nội dung Mục 3.6.2}
-\placeholderfig{Ảnh chụp sơ đồ RuleChain và thông báo Notification thực tế}{RuleChain xử lý thông minh và cảnh báo Notification trên CoreIOT}
+\label{subsec:rulechain-notification}
+
+Để tự động hóa việc phát hiện các tình huống bất thường ở tầng đám mây, nhóm xây dựng RuleChain \texttt{Grain Warehouse Alerts} (\texttt{exports/rulechains/grain\_warehouse\_alerts.json}, Hình~\ref{fig:coreiot-rulechain}) gồm \textbf{19 Rule Node} liên kết thành quy trình xử lý khép kín theo bốn bước:
+
+\begin{enumerate}[leftmargin=*,nosep]
+    \item \textbf{Lưu giữ thông số cảm biến vào Metadata (\texttt{Lưu thông số cảm biến} -- \texttt{TbTransformMsgNode}):} Node đầu vào dùng mã JavaScript trích xuất các trường dữ liệu đo tức thời (\texttt{grain\_temperature\_c}, \texttt{air\_humidity\_pct}, \texttt{mold\_risk}, \texttt{node\_status}) lưu sang các biến \texttt{metadata.val\_*}. Bước này đảm bảo giá trị cảm biến gốc không bị mất khi bản tin telemetry được chuyển hóa thành bản tin Alarm ở các bước sau.
+    \item \textbf{Phân nhánh loại bản tin (\texttt{Phân nhánh dữ liệu} -- \texttt{TbMsgTypeSwitchNode}):} Định tuyến các bản tin thuộc nhánh \texttt{Post telemetry} đi song song vào \textbf{5 bộ lọc điều kiện} viết bằng ngôn ngữ TBEL (Bảng~\ref{tab:rulechain-rules}).
+    \item \textbf{Tạo và tự động xóa cảnh báo (\texttt{TbCreateAlarmNode} / \texttt{TbClearAlarmNode}):} Với mỗi bộ lọc, nếu điều kiện vượt ngưỡng đúng (\texttt{True}), hệ thống khởi tạo cảnh báo mức độ \texttt{CRITICAL}; ngược lại khi thông số trở về vùng an toàn (\texttt{False}), hệ thống tự động xóa (\textit{Clear}) cảnh báo tương ứng. Nhằm tránh gửi thông báo lặp lại ở mỗi chu kỳ telemetry khi sự cố vẫn đang diễn ra, chỉ duy nhất đầu ra \texttt{Created} (thời điểm cảnh báo mới xuất hiện) được nối tiếp sang nhánh gửi thông báo.
+    \item \textbf{Định dạng nội dung và gửi Notification (\texttt{T13}):} Node \texttt{Tạo nội dung thông báo} (\texttt{TbTransformMsgNode}, JS) ánh xạ loại cảnh báo sang giá trị đo tương ứng trong \texttt{metadata}, chuyển đổi thời điểm phát sinh sang múi giờ Việt Nam (UTC+7, định dạng \texttt{dd/mm/yyyy HH:MM:SS}) và gán bốn trường \texttt{alert\_type}, \texttt{alert\_severity}, \texttt{alert\_value}, \texttt{alert\_time}. Cuối cùng, node \texttt{Gửi thông báo cảnh báo} (\texttt{TbNotificationNode}) kết hợp với Notification Template và danh sách người nhận đã cấu hình để đẩy cảnh báo tức thời vào Trung tâm thông báo (ví dụ: tiêu đề \texttt{[CRITICAL] High Air Humidity - pc-gateway-01} kèm giá trị đo và thời điểm phát sinh, minh họa ở Hình~\ref{fig:coreiot-notification}).
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\caption{Tổng hợp 5 nhánh kiểm tra ngưỡng và tạo/xóa Alarm trong RuleChain \texttt{Grain Warehouse Alerts}}
+\label{tab:rulechain-rules}
+\begin{tabularx}{\textwidth}{|P{2.8cm}|L|P{2.9cm}|C{1.7cm}|}
+\hline
+\textbf{Nhánh kiểm tra} & \textbf{Biểu thức lọc (TBEL)} & \textbf{Loại Alarm} & \textbf{Mức độ} \\
+\hline
+Nhiệt độ khối hạt cao & \texttt{msg.grain\_temperature\_c != null \&\& msg.grain\_temperature\_c > 35} & \texttt{High Grain Temperature} & \texttt{CRITICAL} \\
+\hline
+Độ ẩm không khí cao & \texttt{msg.air\_humidity\_pct != null \&\& msg.air\_humidity\_pct > 75} & \texttt{High Air Humidity} & \texttt{CRITICAL} \\
+\hline
+Nguy cơ nấm mốc cao & \texttt{msg.mold\_risk != null \&\& msg.mold\_risk == "HIGH"} & \texttt{High Mold Risk} & \texttt{CRITICAL} \\
+\hline
+Mất kết nối nút & \texttt{msg.node\_status != null \&\& msg.node\_status != "ONLINE"} & \texttt{Node Disconnected} & \texttt{CRITICAL} \\
+\hline
+Nhiệt độ không khí cao & \texttt{msg.air\_temperature\_c != null \&\& msg.air\_temperature\_c > 35} & \texttt{High Air Temperature} & \texttt{CRITICAL} \\
+\hline
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\textwidth,height=9.2cm,keepaspectratio]{image/coreiot/rulechain.jpg}
+    \caption{Sơ đồ RuleChain \texttt{Grain Warehouse Alerts} xử lý 5 nhánh cảnh báo song song (\texttt{T12})}
+    \label{fig:coreiot-rulechain}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.95\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=8.2cm,keepaspectratio]{image/coreiot/alarm.jpg}
+        \caption{Danh sách cảnh báo (\textit{Alarms}) mức độ nghiêm trọng được tạo tự động từ RuleChain}
+        \label{fig:coreiot-alarm-list}
+    \end{subfigure}
+    \vspace{0.3cm}
+    \begin{subfigure}[b]{0.95\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=8.2cm,keepaspectratio]{image/coreiot/notification.jpg}
+        \caption{Hộp thư Trung tâm thông báo ghi nhận các Notification thực tế gửi từ RuleChain}
+        \label{fig:coreiot-notification-inbox}
+    \end{subfigure}
+    \caption{Kết quả tạo cảnh báo (Alarm) và gửi thông báo Notification theo thời gian thực (\texttt{T13})}
+    \label{fig:coreiot-notification}
+\end{figure}
 
 \subsection{Cập nhật firmware OTA (T14)}
-\writeguide{
-Trình bày luồng cập nhật firmware từ xa theo đúng hợp đồng \texttt{ota.begin} và \texttt{ota\_chunk} trong hệ thống:
+\label{subsec:cap-nhat-firmware-ota}
+
+Vì các nút cảm biến (\texttt{grain-01}, \texttt{outdoor-01}) vận hành hoàn toàn trên mạng không dây ESP-NOW mà không kết nối Wi-Fi, nhóm triển khai quy trình cập nhật firmware từ xa đa chặng theo kiến trúc \textit{CoreIoT $\rightarrow$ \texttt{PC\_GateWay} $\rightarrow$ \texttt{EspNow\_node} $\rightarrow$ Node đích} với bốn bước phối hợp chặt chẽ:
+
 \begin{enumerate}[leftmargin=*,nosep]
-    \item Đóng gói file nhị phân firmware trên CoreIOT (tên, phiên bản, kích thước, MD5).
-    \item PC Gateway nhận thông báo/tải firmware từ CoreIOT, chia thành các chunk (\texttt{chunk\_size = 128} byte) và gửi xuống \texttt{EspNow\_node}.
-    \item \texttt{EspNow\_node} chuyển từng \texttt{ota\_chunk} qua ESP-NOW tới node đích (\texttt{grain-01}), nhận \texttt{command\_ack} xác nhận từng chunk, kiểm tra MD5 và khởi động lại vào firmware mới.
+    \item \textbf{Khởi tạo từ Custom Control Widget trên CoreIoT (\texttt{ota\_firmware\_panel.json}):} Nhóm xây dựng widget điều khiển tùy biến \texttt{OTA Firmware Panel} (\texttt{tenant.ota\_firmware\_panel}, loại \texttt{rpc}) đặt trực tiếp trên Dashboard. Giao diện cho phép chọn thiết bị đích (\texttt{grain-01}, \texttt{outdoor-01}, \texttt{grain-02} hoặc tự nhập mã nút), chọn tệp \texttt{.bin} trong thư mục \texttt{data/firmware/} hoặc nhập đường dẫn/URL firmware, sau đó nhấn \textit{Nạp OTA} để gọi lệnh RPC hai chiều \texttt{ota.start} (timeout 10~s, mẫu bản tin ở Listing~\ref{lst:ota-start-rpc}).
+    \item \textbf{Tiếp nhận, kiểm tra hợp lệ và phân mảnh tại \texttt{PC\_GateWay}:} \texttt{CommandRPC.\_execute\_ota\_start()} kiểm tra trạng thái bận của kênh OTA (hỗ trợ cả đường dẫn cục bộ, URL HTTP/HTTPS hoặc chuỗi Base64 \texttt{firmware\_b64}) rồi chuyển giao cho \texttt{OTAManager.start\_ota()}. Mô-đun này kiểm tra \textbf{Magic Byte \texttt{0xE9}} đặc trưng của ảnh nhị phân ESP32, tính mã băm toàn vẹn \textbf{MD5} và chia tệp thành các mảnh có kích thước \texttt{chunk\_size = 192~byte} (mã hóa Base64 khi truyền qua Serial JSON Lines).
+    \item \textbf{Truyền Stop-and-Wait đa chặng qua \texttt{EspNow\_node} xuống Node đích:} Phiên nạp thực thi theo máy trạng thái 3 pha không chặn (\textit{non-blocking}), mỗi gói đều yêu cầu \texttt{command\_ack} từ nút đích trước khi chuyển bước kế tiếp:
+    \begin{itemize}[leftmargin=*,nosep]
+        \item \textit{Pha khởi tạo (\texttt{ota.begin}):} Gửi tổng kích thước tệp (\texttt{size}), tổng số mảnh (\texttt{chunks}) và mã băm \texttt{md5} (Listing~\ref{lst:ota-begin}), đặt thời gian chờ \texttt{begin\_timeout\_s = 10~s} để nút đích xóa phân vùng Flash OTA.
+        \item \textit{Pha truyền dữ liệu (\texttt{ota.chunk}):} Gửi tuần tự từng mảnh kèm chỉ số \texttt{i} và dữ liệu Base64 \texttt{d}, thời gian chờ \texttt{ack\_timeout\_s = 5~s} và tự động gửi lại tối đa 3 lần qua \texttt{CommandManager} nếu mất gói.
+        \item \textit{Pha kết thúc (\texttt{ota.end}):} Gửi lại mã \texttt{md5} (timeout 10~s) để nút đích kiểm tra toàn vẹn toàn bộ firmware đã ghi vào Flash; nếu trùng khớp, nút trả \texttt{command\_ack} thành công và tự khởi động lại vào phiên bản firmware mới.
+    \end{itemize}
+    \item \textbf{Đồng bộ tiến độ theo thời gian thực lên CoreIoT:} Trong suốt quá trình truyền, \texttt{CoreIoT\_CUC.sync\_ota\_progress()} cập nhật liên tục ba khóa telemetry \texttt{ota\_progress} (0--100\%), \texttt{ota\_state} (\texttt{STARTING} $\rightarrow$ \texttt{UPDATING} $\rightarrow$ \texttt{COMPLETED}/\texttt{FAILED}) và \texttt{ota\_chunk} (\texttt{current/total}) lên Dashboard (hiển thị qua thanh \textit{Tiến trình nạp} và thẻ \textit{Kết quả nạp}, Hình~\ref{fig:coreiot-ota}). Để tránh gây nghẽn kênh MQTT khi truyền hàng nghìn mảnh, hệ thống áp dụng cơ chế tiết lưu gói tin: chỉ đẩy cập nhật khi trạng thái thay đổi, tiến độ tăng tối thiểu 5\% hoặc cách lần gửi trước ít nhất 1 giây.
 \end{enumerate}
-Đính kèm ảnh log trước và sau khi cập nhật phiên bản firmware thành công.
+
+\begin{lstlisting}[language=json,caption={Mẫu lệnh RPC \texttt{ota.start} gửi từ Widget \texttt{OTA Firmware Panel} trên CoreIoT},label={lst:ota-start-rpc}]
+{
+  "method": "ota.start",
+  "params": {
+    "node_id": "grain-01",
+    "firmware_source": "data/firmware/grain_v2.bin"
+  }
 }
-\begin{lstlisting}[language=json,caption={Mẫu bản tin khởi tạo cập nhật OTA (\texttt{ota.begin})}]
+\end{lstlisting}
+
+\begin{lstlisting}[language=json,caption={Mẫu bản tin khởi tạo phiên OTA (\texttt{ota.begin}) từ \texttt{PC\_GateWay} xuống nút đích},label={lst:ota-begin}]
 {
   "type": "command",
   "version": 1,
-  "command_id": "cmd-20261202-ota01",
+  "command_id": "cmd-20261209-ota01",
   "target_node_id": "grain-01",
   "action": "ota.begin",
   "parameters": {
-    "firmware_version": "1.2.0",
-    "total_size": 452160,
-    "chunk_size": 128,
-    "total_chunks": 3533,
+    "size": 452160,
+    "chunks": 2355,
     "md5": "d41d8cd98f00b204e9800998ecf8427e"
   }
 }
 \end{lstlisting}
-\todo{Viết nội dung Mục 3.6.3 và chèn ảnh log OTA}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.95\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=7.5cm,keepaspectratio]{image/coreiot/dashboard_3.jpg}
+        \caption{Custom Control Widget \texttt{Nạp Firmware OTA} cho phép chọn nút đích, tệp \texttt{.bin} và gửi RPC \texttt{ota.start}}
+        \label{fig:coreiot-ota-panel}
+    \end{subfigure}
+    \vspace{0.3cm}
+    \begin{subfigure}[b]{0.95\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=7.8cm,keepaspectratio]{image/coreiot/dashboard_4.jpg}
+        \caption{Thanh \textit{Tiến trình nạp} (100\%) và thẻ \textit{Kết quả nạp} (\texttt{COMPLETED}) sau khi hoàn tất cập nhật}
+        \label{fig:coreiot-ota-progress}
+    \end{subfigure}
+    \caption{Giao diện khởi tạo, thanh tiến trình nạp OTA trên CoreIoT và kết quả cập nhật firmware (\texttt{T14})}
+    \label{fig:coreiot-ota}
+\end{figure}
 
 \section{Các tính năng nâng cao}
 \label{sec:cac-tinh-nang-nang-cao}

@@ -290,13 +290,27 @@ Nhóm lựa chọn đặt mô hình AI tại \texttt{PC\_GateWay} thay vì chạ
 \end{itemize}
 \subsection{Lớp ứng dụng và nền tảng CoreIOT}
 \label{subsec:lop-ung-dung-va-nen-tang-coreiot}
-\writeguide{
-Trình bày thiết kế Device Profile, Template, Dashboard (T11), RuleChain (T12), Notification (T13) và luồng quản lý gói OTA (T14) trên nền tảng CoreIOT.
-}
-\todo{Viết nội dung Mục 2.3.5}
+
+Lớp ứng dụng đám mây được xây dựng trên nền tảng \textbf{CoreIoT} (\texttt{app.coreiot.io}), đảm nhiệm vai trò trung tâm giám sát từ xa, cảnh báo sự cố và điều phối cập nhật phần mềm cho toàn bộ hệ thống (\texttt{T11--T15}). Ở mức thiết kế kiến trúc, lớp ứng dụng CoreIoT gồm bốn thành phần cốt lõi liên kết chặt chẽ với \texttt{PC\_GateWay}:
+
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{Mô hình thiết bị phân cấp qua Gateway API (\texttt{T15}):} Hệ thống phân tách ba hồ sơ thiết bị (\textit{Device Profile}) gồm \texttt{PC Gateway}, \texttt{Grain Node} và \texttt{Outdoor Node}. Thay vì cấp mã xác thực và duy trì kết nối riêng cho từng nút cảm biến, chỉ có thiết bị trung gian \texttt{pc-gateway-01} (bật cờ \textit{Là Gateway}) thiết lập một phiên MQTT duy nhất lên CoreIoT và tự động khai báo các thiết bị con (\texttt{grain-01}, \texttt{grain-02}, \texttt{outdoor-01}) qua bộ \textbf{MQTT Gateway API} (\texttt{v1/gateway/connect}, \texttt{v1/gateway/telemetry}, \texttt{v1/gateway/rpc}).
+    \item \textbf{Thiết kế Dashboard đa kho động và điều khiển RPC (\texttt{T11}):} Giao diện giám sát \texttt{Smart Grain Warehouse} được tổ chức theo cơ chế \texttt{Entity Alias} (\texttt{All Grain Nodes}, \texttt{Selected Grain Node}, \texttt{OutdoorStation}) kết hợp trạng thái động (\textit{Dashboard State}). Nhờ đó, người vận hành có thể theo dõi tổng quan nhiều kho đồng thời và nhấp chọn từng kho để xem chi tiết nhiệt độ không khí, nhiệt độ khối hạt, độ ẩm, chất lượng không khí, đánh giá nấm mốc từ Edge AI, đồng thời gửi lệnh RPC điều khiển quạt (\texttt{fan.set}) hoặc phân quyền chế độ \texttt{AUTO}/\texttt{MANUAL} (\texttt{mode.set}) mà không cần tạo lại giao diện khi mở rộng thêm silo mới.
+    \item \textbf{Thiết kế RuleChain giám sát ngưỡng và cảnh báo Notification (\texttt{T12}, \texttt{T13}):} Luồng xử lý \texttt{Grain Warehouse Alerts} tiếp nhận bản tin telemetry từ các nút và phân nhánh song song qua năm bộ lọc điều kiện độc lập (nhiệt độ khối hạt, nhiệt độ không khí, độ ẩm trong kho, nguy cơ nấm mốc và trạng thái mất kết nối nút). Mỗi nhánh đều tích hợp cặp hành động tự động tạo và xóa cảnh báo (\textit{Create/Clear Alarm}); chỉ khi cảnh báo mới phát sinh (\texttt{Created}), hệ thống mới định dạng nội dung kèm dấu thời gian UTC+7 và phát \textit{Notification} tới người quản trị nhằm tránh lặp thông báo gây nhiễu.
+    \item \textbf{Thiết kế luồng cập nhật firmware OTA đa chặng (\texttt{T14}):} Do các nút cảm biến chỉ giao tiếp không dây tầm ngắn bằng ESP-NOW và không kết nối Internet trực tiếp, nền tảng CoreIoT tích hợp một \textit{Custom Control Widget} (\texttt{OTA Firmware Panel}) cho phép quản trị viên chọn nút đích, chỉ định tệp nhị phân \texttt{.bin} và kích hoạt lệnh RPC \texttt{ota.start}. Phần kiểm tra tệp, tính mã băm MD5, phân mảnh gói tin (192~byte/chunk) và truyền từng gói theo cơ chế \textit{Stop-and-Wait} được ủy quyền cho \texttt{PC\_GateWay} và \texttt{EspNow\_node}, trong khi tiến độ nạp (\texttt{ota\_progress}, \texttt{ota\_state}) được phản hồi liên tục lên Dashboard CoreIoT.
+\end{itemize}
+
+Thiết kế lớp ứng dụng trên CoreIoT tuân theo hai nguyên tắc cân bằng kỹ thuật (\textit{trade-off}) quan trọng cho bài toán kho lương thực:
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{Phân tách rạch ròi vai trò Edge -- Cloud:} Logic suy luận Edge AI và so sánh độ ẩm tuyệt đối ngoài/trong kho để bật tắt quạt tự động được đặt tại \texttt{PC\_GateWay} nhằm đảm bảo hệ thống vẫn phản ứng tức thời ngay cả khi mất kết nối Internet. Trong khi đó, CoreIoT tập trung vào quản trị đa kho từ xa, lưu trữ lịch sử dài hạn, theo dõi trạng thái cảnh báo (Alarm) và gửi thông báo Notification đa kênh.
+    \item \textbf{Quản lý tập trung qua Gateway API thay vì kết nối trực tiếp từng nút:} Cách tiếp cận này giảm chi phí cấu hình bảo mật (chỉ quản lý một Access Token tại Gateway), phù hợp với hạ tầng silo kín khó phủ sóng Wi-Fi, đồng thời cho phép lớp \texttt{DataTransform} trên \texttt{PC\_GateWay} lọc nhiễu và chuẩn hóa toàn bộ trường dữ liệu trước khi đồng bộ lên đám mây.
+\end{itemize}
 
 \section{Ánh xạ tính năng -- yếu tố công nghệ}
 \label{sec:anh-xa-tinh-nang-yeu-to-cong-nghe}
+
+Để đảm bảo mọi yêu cầu nghiệp vụ đề xuất ở Chương~1 đều được hiện thực hóa bằng các giải pháp kỹ thuật phù hợp và đối chiếu trực tiếp với khung tiêu chí đánh giá môn học, Bảng~\ref{tab:anh-xa-tinh-nang-voi-cac-yeu-to-cong-nghe} trình bày ánh xạ giữa 10 tính năng của hệ thống (\texttt{F01--F10}) với các yếu tố công nghệ cốt lõi (\texttt{T02}, \texttt{T06}, \texttt{T08--T15}) và tính năng nâng cao (\texttt{N06}).
+
 \begin{table}[H]
 \centering
 \small
@@ -307,24 +321,26 @@ Trình bày thiết kế Device Profile, Template, Dashboard (T11), RuleChain (T
 \hline
 \textbf{Tính năng} & \textbf{Mô tả ngắn} & \textbf{Mã công nghệ} & \textbf{Thành phần} \\
 \hline
-F01 & Thu thập thông số trong kho và điều khiển quạt demo & -- & \texttt{grain\_node} \\
+F01 & Thu thập thông số trong kho, khối hạt và điều khiển quạt demo & -- & \texttt{grain\_node} \\
 \hline
 F02 & Thu thập nhiệt độ, độ ẩm ngoài kho qua ODR1 (Modbus RS485) & T02 & \texttt{outdoor\_node} \\
 \hline
 F03, F10 & Truyền ESP-NOW và cầu nối Serial (Producer--Consumer) & T06 & \texttt{EspNow\_node} \\
 \hline
-F04, F07 & Gateway tổng hợp, lưu đệm và đồng bộ CoreIOT & T08, T15 & \texttt{PC\_GateWay} $\leftrightarrow$ CoreIOT \\
+F04, F07 & Gateway tổng hợp, lưu đệm SQLite và đồng bộ hai chiều CoreIoT (Gateway API, RPC) & T08, T15 & \texttt{PC\_GateWay} $\leftrightarrow$ CoreIoT \\
 \hline
-F05 & Edge AI đánh giá rủi ro và điều khiển thông gió & T09 & \texttt{PC\_GateWay} \\
+F05 & Edge AI đánh giá rủi ro nấm mốc, số ngày bảo quản an toàn và điều khiển thông gió & T09 & \texttt{PC\_GateWay} \\
 \hline
-F06 & Giao diện giám sát, điều khiển cục bộ và ghi nhận sự kiện & T10, N06 & \texttt{PC\_GateWay} \\
+F06 & Giao diện giám sát, điều khiển cục bộ thời gian thực và ghi nhận sự kiện & T10, N06 & \texttt{PC\_GateWay} \\
 \hline
-F08 & Dashboard, RuleChain thông minh, Notification & T11, T12, T13 & CoreIOT \\
+F08 & Dashboard đa kho động, RuleChain 5 nhánh cảnh báo và Notification & T11, T12, T13 & CoreIoT \\
 \hline
-F09 & Cập nhật firmware OTA từ CoreIOT xuống node & T14 & CoreIOT $\rightarrow$ Node \\
+F09 & Cập nhật firmware OTA đa chặng từ CoreIoT xuống node đích & T14 & CoreIoT $\rightarrow$ \texttt{PC\_GateWay} $\rightarrow$ Node \\
 \hline
 \end{tabularx}
 \end{table}
+
+Từ Bảng~\ref{tab:anh-xa-tinh-nang-voi-cac-yeu-to-cong-nghe}, có thể thấy các yếu tố công nghệ được lựa chọn phủ kín và liên kết liền mạch qua cả ba tầng kiến trúc: tầng thu thập và truyền thông cục bộ (\texttt{T02}, \texttt{T06}), tầng xử lý biên thông minh (\texttt{T08--T10}, \texttt{N06}) và tầng ứng dụng đám mây (\texttt{T11--T15}). Các yếu tố không lựa chọn trong bảng tiêu chí (\texttt{T01}, \texttt{T03}, \texttt{T04}, \texttt{T05}, \texttt{T07}) đều xuất phát từ quyết định tối ưu kiến trúc cho bài toán kho silo: nhóm chọn ESP-NOW (\texttt{T06}) thay vì BLE (\texttt{T03}) để tăng tầm phủ và độ ổn định truyền gói trong kho kín; đặt mô hình học máy tại \texttt{PC\_GateWay} (\texttt{T09}) thay vì TinyML rời rạc trên từng vi điều khiển (\texttt{T04}, \texttt{T05}) để tổng hợp đồng thời dữ liệu nhiều nút trong và ngoài kho; đồng thời xây dựng giao diện cục bộ trên PC Gateway (\texttt{T10}, \texttt{N06}) thay vì Webserver nhúng trên ESP32 (\texttt{T07}) nhằm giữ firmware nút cảm biến gọn nhẹ và ổn định lâu dài.
 
 \section{Công nghệ mới (nếu có)}
 \label{sec:cong-nghe-moi-neu-co}
