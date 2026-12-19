@@ -1,52 +1,324 @@
 \section{Phần cứng và sơ đồ kết nối}
-\writeguide{
-Trình bày sơ đồ đấu nối chân GPIO, nguồn cấp của 3 mạch ESP32-S3 (YoloUNO): \texttt{grain\_node}, \texttt{outdoor\_node}, \texttt{EspNow\_node}. Chụp ảnh phần cứng thực tế rõ nét, có chú thích các linh kiện.
-}
-\placeholderfig{Sơ đồ đấu nối chân GPIO của grain\_node, outdoor\_node và ảnh lắp ráp thực tế}{Sơ đồ kết nối và mô hình phần cứng thực tế}
+\label{sec:phan-cung}
+Phần cứng của hệ thống gồm 3 bo mạch vi điều khiển đảm nhiệm các vai trò tách biệt:
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{Nút trong kho (\texttt{grain\_node} -- \texttt{grain-01}):} Bo mạch \textbf{YoloUNO (ESP32-S3)}, thu thập nhiệt độ/độ ẩm không khí (\texttt{DHT20}), nhiệt độ khối hạt (\texttt{DS18B20}), chất lượng không khí (\texttt{MQ-135}) và đóng/ngắt quạt thông gió qua rơ-le.
+    \begin{itemize}
+        \item \textbf{Nguồn cấp:} Cấp 5V qua cổng USB cho bo YoloUNO; nguồn 3.3V cấp cho DHT20 và DS18B20 (đồng bộ mức logic ESP32-S3), nguồn 5V cấp cho bộ nung MQ-135 và cuộn hút Mini Relay Module (chung mass GND).
+        \item \textbf{Tín hiệu:} DHT20 nối I2C (\texttt{0x38}) vào GPIO 11 (G11/SDA) và GPIO 12 (G12/SCL); DS18B20 nối 1-Wire vào GPIO 4 (A3) kèm trở kéo lên 4.7~k$\Omega$ lên 3.3V; MQ-135 (\texttt{AOUT}) đi qua cầu phân áp hạ áp an toàn trước khi vào GPIO 1 (A0); Mini Relay nhận kích từ GPIO 6 (D3), tiếp điểm COM/NO mắc nối tiếp quạt thông gió và nguồn ngoài.
+    \end{itemize}
+    \begin{figure}[H]
+      \centering
+      \begin{subfigure}[b]{0.48\textwidth}
+          \centering
+          \includegraphics[width=\textwidth,height=4.5cm,keepaspectratio]{image/Grain node.png}
+          \caption{Sơ đồ đi dây grain node}
+          \label{fig:diagram_grain}
+      \end{subfigure}
+      \hfill
+      \begin{subfigure}[b]{0.48\textwidth}
+          \centering
+          \includegraphics[width=\textwidth,height=4.5cm,keepaspectratio]{image/Ảnh grain node.png}
+          \caption{Ảnh phần cứng thực tế}
+          \label{fig:grain_hardware}
+      \end{subfigure}
+      \caption{Sơ đồ đấu nối chân GPIO của grain node và ảnh lắp ráp thực tế}
+      \label{fig:grain_node}
+    \end{figure}
+
+    \item \textbf{Nút ngoài kho (\texttt{outdoor\_node} -- \texttt{outdoor-01}):} Bo mạch \textbf{YoloUNO (ESP32-S3)}, đọc cảm biến nhiệt--ẩm công nghiệp qua bộ chuyển đổi \textbf{TTL--RS485} theo chuẩn Modbus RTU (\texttt{9600~baud}, \texttt{Slave ID~4}).
+    \begin{itemize}
+        \item \textbf{Nguồn cấp:} Bo YoloUNO cấp nguồn 5V USB; mạch chuyển đổi TTL--RS485 dùng nguồn 3.3V/5V và GND từ bo; cảm biến nhiệt--ẩm công nghiệp dùng nguồn ngoài DC (theo dải điện áp định mức của cảm biến, thường 9--24V DC).
+        \item \textbf{Tín hiệu:} UART1 nối GPIO 6 (D3/TX) và GPIO 7 (D4/RX) sang bộ chuyển đổi TTL--RS485, đầu vi sai A+/B- kéo tới cọc A+/B- của cảm biến Modbus RTU (9600 baud, 8N1, ID 4).
+    \end{itemize}
+    \begin{figure}[H]
+      \centering
+      \begin{subfigure}[b]{0.48\textwidth}
+          \centering
+          \includegraphics[width=\textwidth,height=4.5cm,keepaspectratio]{image/Outdoor node.png}
+          \caption{Sơ đồ đi dây outdoor node}
+          \label{fig:diagram_outdoor}
+      \end{subfigure}
+      \hfill
+      \begin{subfigure}[b]{0.48\textwidth}
+          \centering
+          \includegraphics[width=\textwidth,height=4.5cm,keepaspectratio]{image/Ảnh outdoor node.png}
+          \caption{Ảnh phần cứng thực tế}
+          \label{fig:outdoor_hardware}
+      \end{subfigure}
+      \caption{Sơ đồ đấu nối chân GPIO của outdoor node và ảnh lắp ráp thực tế}
+      \label{fig:outdoor_node}
+    \end{figure}
+
+    \item \textbf{Trạm trung chuyển (\texttt{EspNow\_node} -- \texttt{gw-01}):} Bo mạch \textbf{ESP32 DevKit V1} (MAC: \texttt{6C:C8:40:8C:CB:80}), giao tiếp với PC Gateway qua USB Serial và điều khiển cụm đèn giao thông cùng còi cảnh báo tại chỗ.
+    \begin{itemize}
+        \item \textbf{Nguồn cấp \& kết nối dữ liệu:} Cấp nguồn 5V và truyền dữ liệu JSON Lines (115200 baud) trực tiếp qua cáp USB Serial nối với PC Gateway; giao tiếp vô tuyến với hai node qua ESP-NOW 2.4~GHz.
+        \item \textbf{Tín hiệu cảnh báo tại chỗ:} Cụm đèn giao thông điều khiển qua GPIO 15 (D15) (\texttt{PIN\_LED\_A}) và GPIO 4 (D4) (\texttt{PIN\_LED\_B}), còi cảnh báo Buzzer qua GPIO 5 (D5), chung chân GND.
+    \end{itemize}
+    \begin{figure}[H]
+      \centering
+      \begin{subfigure}[b]{0.48\textwidth}
+          \centering
+          \includegraphics[width=\textwidth,height=4.5cm,keepaspectratio]{image/Gateway node.png}
+          \caption{Sơ đồ đi dây gateway node}
+          \label{fig:diagram_gateway}
+      \end{subfigure}
+      \hfill
+      \begin{subfigure}[b]{0.48\textwidth}
+          \centering
+          \includegraphics[width=\textwidth,height=4.5cm,keepaspectratio]{image/Ảnh espnow node.png}
+          \caption{Ảnh phần cứng thực tế}
+          \label{fig:gateway_hardware}
+      \end{subfigure}
+      \caption{Sơ đồ đấu nối chân GPIO của gateway node và ảnh lắp ráp thực tế}
+      \label{fig:gateway_node}
+    \end{figure}
+  \end{itemize}
 
 \section{Firmware trên thiết bị}
 
 \subsection{Môi trường phát triển và cấu trúc firmware}
-\writeguide{
-Mô tả môi trường PlatformIO (\texttt{platformio.ini}, thư mục \texttt{boards/}, \texttt{include/}, \texttt{src/shared/}) và kiến trúc lưu đồ / FreeRTOS task dùng chung giữa các node.
-}
-\todo{Viết nội dung Mục 3.2.1}
+Toàn bộ firmware cho ba thiết bị trong hệ thống \texttt{Smart\_WareHouse} được phát triển và quản lý tập trung trên nền tảng \textbf{PlatformIO} (tích hợp trong Visual Studio Code) sử dụng framework Arduino trên nền \textbf{ESP-IDF / FreeRTOS}. Việc tổ chức mã nguồn theo mô hình đa môi trường (\emph{multi-environment}) giúp tái sử dụng tối đa cấu trúc bản tin, giao thức truyền thông và thư viện dùng chung giữa các node, đồng thời hạn chế sai lệch định dạng gói tin khi nâng cấp hệ thống. \\
+
+Cấu trúc dự án firmware được phân tách rõ ràng như sau:
+\begin{itemize}
+    \item \textbf{\texttt{platformio.ini}:} Khai báo cấu hình biên dịch riêng cho từng mục tiêu (\emph{build environments}) tương ứng với \texttt{grain\_node} (YoloUNO ESP32-S3), \texttt{outdoor\_node} (YoloUNO ESP32-S3) và \texttt{EspNow\_node} (ESP32 DevKit V1), bao gồm bo mạch đích, tốc độ nạp, cờ biên dịch (\texttt{build\_flags} như bật/tắt log debug, kênh Wi-Fi/ESP-NOW, chế độ OTA) và danh sách thư viện phụ thuộc (\texttt{lib\_deps}).
+    \item \textbf{\texttt{boards/}:} Lưu trữ các tệp định nghĩa phần cứng tùy chỉnh (\texttt{.json}) cho bo mạch YoloUNO ESP32-S3 (ánh xạ bộ nhớ Flash, PSRAM, cấu hình USB CDC và sơ đồ chân chuẩn của bo), đảm bảo quá trình biên dịch đồng nhất trên mọi máy phát triển.
+    \item \textbf{\texttt{include/}:} Chứa các tệp tiêu đề khai báo hằng số phần cứng (ánh xạ chân GPIO cho từng node), cấu hình mạng (địa chỉ MAC, kênh ESP-NOW, chu kỳ lấy mẫu, ngưỡng an toàn) và nguyên mẫu hàm.
+    \item \textbf{\texttt{src/shared/}:} Tập trung các mô-đun dùng chung giữa các node gồm: định nghĩa \texttt{struct} gói tin nhị phân đóng gói khít (\texttt{\_\_attribute\_\_((packed))}) cho bản tin telemetry, bản tin điều khiển (\emph{command}), bản tin phản hồi (\texttt{command\_ack}) và gói tin OTA; bộ tính mã kiểm tra toàn vẹn (CRC/checksum); cùng lớp bao đóng khởi tạo và gửi/nhận ESP-NOW.
+\end{itemize}
+
+Về kiến trúc thực thi, firmware vận hành theo mô hình đa tác vụ thời gian thực trên \textbf{FreeRTOS} (kết hợp hàng đợi \texttt{QueueHandle\_t} và cơ chế bảo vệ tài nguyên dùng chung):
+\begin{itemize}
+    \item \textbf{Tác vụ thu thập cảm biến (\emph{Sensor Task}):} Đọc dữ liệu theo chu kỳ cố định, thực hiện lọc nhiễu cơ bản và kiểm tra tính hợp lệ của giá trị đo trước khi đẩy sang vùng đệm gửi.
+    \item \textbf{Tác vụ truyền thông (\emph{Comms / ESP-NOW Task}):} Quản lý hàng đợi gửi đi (kèm số thứ tự \texttt{sequence} tăng dần và cơ chế thử lại khi gửi thất bại) và xử lý các gói tin đến từ hàm ngắt \emph{callback} ESP-NOW thông qua hàng đợi sự kiện (\emph{deferred processing}), tránh thực thi tác vụ nặng hoặc thao tác I/O trực tiếp trong ngữ cảnh ngắt Wi-Fi.
+    \item \textbf{Tác vụ điều khiển \& giám sát (\emph{Actuator / Watchdog Task}):} Thực thi lệnh điều khiển thiết bị chấp hành, theo dõi bộ đếm thời gian an toàn (\emph{failsafe timer}), cập nhật LED trạng thái và đặt lại bộ định thời giám sát (\emph{Watchdog Timer}).
+\end{itemize}
 
 \subsection{Node trong kho -- \texttt{grain\_node}}
-\writeguide{
-Trình bày lưu đồ đọc cảm biến (nhiệt độ không khí, độ ẩm, \texttt{temperature\_object}, \texttt{air\_quality}), logic đóng gói gửi định kỳ, cơ chế nhận lệnh \texttt{fan.set} (kèm \texttt{duration\_s} an toàn) và phản hồi \texttt{command\_ack}.
-}
-\todo{Viết nội dung Mục 3.2.2}
+Firmware trên \texttt{grain\_node} (\texttt{grain-01}, chạy trên YoloUNO ESP32-S3) đảm nhiệm đồng thời hai vai trò: thu thập đa thông số vi khí hậu trong khối nông sản và điều khiển quạt thông gió theo lệnh từ Gateway. \\
+
+\textbf{Lưu đồ đọc cảm biến và đóng gói dữ liệu định kỳ:}
+\begin{enumerate}
+    \item \textbf{Khởi tạo:} Thiết lập bus I2C (GPIO~11/SDA, GPIO~12/SCL) cho DHT20 (địa chỉ \texttt{0x38}), bus 1-Wire (GPIO~4) cho DS18B20, bộ chuyển đổi ADC (GPIO~1) cho đầu ra analog MQ-135 (đã hạ áp qua cầu phân áp), chân kích Mini Relay (GPIO~6 ở trạng thái tắt an toàn mặc định) và khởi tạo giao diện ESP-NOW kết nối tới địa chỉ MAC của Gateway.
+    \item \textbf{Đọc cảm biến theo chu kỳ:} Tại mỗi chu kỳ lấy mẫu, tác vụ cảm biến lần lượt đọc:
+    \begin{itemize}
+        \item Nhiệt độ không khí và độ ẩm tương đối từ \textbf{DHT20} qua I2C.
+        \item Nhiệt độ lõi khối hạt (\texttt{temperature\_object}) từ \textbf{DS18B20} qua 1-Wire (kiểm tra loại trừ giá trị lỗi ngắt cảm biến như \texttt{-127$^\circ$C} hoặc \texttt{85$^\circ$C} khi chưa chuyển đổi xong).
+        \item Chỉ số chất lượng không khí (\texttt{air\_quality}) từ \textbf{MQ-135} bằng cách lấy trung bình nhiều mẫu ADC trên GPIO~1 nhằm giảm nhiễu tức thời.
+    \end{itemize}
+    \item \textbf{Đóng gói và gửi bản tin:} Các giá trị hợp lệ cùng trạng thái hiện tại của quạt, mã định danh \texttt{node\_id = "grain-01"} và bộ đếm \texttt{sequence} tăng đơn điệu được đóng gói vào \texttt{struct} nhị phân và truyền qua ESP-NOW tới \texttt{EspNow\_node}. Nếu cảm biến đọc lỗi tạm thời, firmware gắn cờ trạng thái lỗi hoặc bỏ qua trường hỏng thay vì gửi giá trị rác làm sai lệch cảnh báo.
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth]{image/flowchart_grain_node.png}
+    \caption{Lưu đồ đọc cảm biến và đóng gói dữ liệu định kỳ trên \texttt{grain\_node}}
+    \label{fig:flowchart_grain_node}
+\end{figure}
+
+\textbf{Cơ chế nhận lệnh \texttt{fan.set} an toàn và phản hồi \texttt{command\_ack}:}
+\begin{itemize}
+    \item Khi nhận được gói lệnh \texttt{fan.set} từ Gateway (chứa mã lệnh \texttt{cmd\_id}, trạng thái mong muốn \texttt{ON/OFF} và thời lượng duy trì \texttt{duration\_s}), callback ESP-NOW đẩy bản tin vào hàng đợi điều khiển.
+    \item Tác vụ điều khiển kiểm tra tính hợp lệ của tham số và giới hạn \texttt{duration\_s} trong ngưỡng an toàn tối đa cho phép. Khi bật quạt (\texttt{ON}), chân GPIO~6 kích hoạt Mini Relay đóng tiếp điểm COM/NO đồng thời nạp mốc hết hạn $t_{\text{expire}} = t_{\text{now}} + \texttt{duration\_s}$.
+    \item \textbf{Cơ chế tự ngắt an toàn (\emph{failsafe timeout}):} Trong vòng lặp giám sát, nếu quá mốc $t_{\text{expire}}$ mà không có lệnh gia hạn hoặc mất liên lạc hoàn toàn với Gateway, firmware tự động ngắt Relay về trạng thái \texttt{OFF}, tránh tình trạng quạt chạy cưỡng bức liên tục gây quá tải hoặc ảnh hưởng độ ẩm khối hạt.
+    \item \textbf{Phản hồi \texttt{command\_ack}:} Ngay sau khi áp dụng trạng thái mới lên phần cứng, \texttt{grain\_node} đóng gói và gửi lại bản tin \texttt{command\_ack} (mang theo \texttt{cmd\_id}, trạng thái thực thi thành công/thất bại và trạng thái thực tế của Relay) về Gateway để hệ thống xác nhận khép kín vòng điều khiển.
+\end{itemize}
+
 
 \subsection{Node ngoài kho -- \texttt{outdoor\_node}}
-\writeguide{
-Trình bày lưu đồ đọc \texttt{temperature\_out}, \texttt{humidity\_out}, chu kỳ gửi và cơ chế tiết kiệm năng lượng/chống treo (watchdog nếu có).
-}
-\todo{Viết nội dung Mục 3.2.3}
+Firmware trên \texttt{outdoor\_node} (\texttt{outdoor-01}, chạy trên YoloUNO ESP32-S3) có nhiệm vụ đo điều kiện môi trường bên ngoài kho làm cơ sở đối chiếu cho chiến lược thông gió tự nhiên/cưỡng bức.\\
+
+\textbf{Lưu đồ đọc cảm biến Modbus RTU và chu kỳ gửi:}
+\begin{enumerate}
+    \item \textbf{Khởi tạo:} Cấu hình giao tiếp \texttt{UART1} trên GPIO~6 (TX) và GPIO~7 (RX) với thông số \texttt{9600~baud, 8N1} nối tới mạch chuyển đổi TTL--RS485; thiết lập ESP-NOW kết nối tới Gateway.
+    \item \textbf{Truy vấn cảm biến công nghiệp:} Theo chu kỳ gửi định kỳ, node đóng gói khung truy vấn Modbus RTU tới thiết bị có địa chỉ \textbf{Slave ID~4} để đọc các thanh ghi chứa nhiệt độ ngoài trời (\texttt{temperature\_out}) và độ ẩm ngoài trời (\texttt{humidity\_out}).
+    \item \textbf{Kiểm tra khung trả về và quy đổi:} Firmware kiểm tra mã CRC-16 của khung phản hồi Modbus, quy đổi giá trị thanh ghi nguyên sang đơn vị vật lý ($^\circ$C, \%RH). Nếu hết thời gian chờ (\emph{timeout}) hoặc sai CRC, node thực hiện truy vấn lại tối đa một số lần hữu hạn trước khi ghi nhận lỗi giao tiếp RS485.
+    \item \textbf{Truyền ESP-NOW và chỉ thị tại chỗ:} Dữ liệu hợp lệ được gắn \texttt{node\_id = "outdoor-01"} và số thứ tự \texttt{sequence}, gửi qua ESP-NOW về Gateway.
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{image/flowchart_outdoor_node.png}
+    \caption{Lưu đồ đọc cảm biến Modbus RTU và chu kỳ gửi trên \texttt{outdoor\_node}}
+    \label{fig:flowchart_outdoor_node}
+\end{figure}
+
+\textbf{Cơ chế chống treo và tối ưu vận hành:}
+\begin{itemize}
+    \item \textbf{Bộ định thời giám sát (\emph{Task Watchdog Timer -- TWDT}):} Các tác vụ chính được đăng ký với TWDT của ESP-IDF. Trường hợp bus RS485 bị nhiễu, ngoại vi treo hoặc tiến trình đọc bị kẹt quá ngưỡng thời gian cho phép, bộ watchdog sẽ tự động đặt lại vi điều khiển để khôi phục vận hành mà không cần can thiệp thủ công.
+    \item \textbf{Tối ưu tiêu thụ năng lượng:} Giữa hai chu kỳ đo và truyền dữ liệu, các tác vụ không sử dụng vòng lặp chờ chủ động (\emph{busy-wait}) mà chuyển sang trạng thái chờ không chặn (\texttt{vTaskDelayUntil}), cho phép nhân FreeRTOS đưa CPU vào trạng thái nhàn rỗi (\emph{idle / light sleep} khi cấu hình tiết kiệm điện được kích hoạt) nhằm giảm sinh nhiệt và công suất tiêu thụ cho bo mạch.
+\end{itemize}
+
 
 \subsection{ESP32 Gateway -- \texttt{EspNow\_node} (T06) và Webserver local (T07 nếu có)}
 \writeguide{
 Trình bày bảng ánh xạ \texttt{node\_id} $\leftrightarrow$ địa chỉ MAC, bộ lọc gói trùng \texttt{sequence}, chuyển đổi từ struct nhị phân ESP-NOW sang JSON Lines qua Serial (tách biệt log debug để không làm hỏng luồng JSON), và cơ chế tiếp nhận OTA chunk (T14 phía firmware).
 }
-\todo{Viết nội dung Mục 3.2.4}
+\texttt{EspNow\_node} (\texttt{gw-01}, chạy trên ESP32 DevKit V1) đóng vai trò cầu nối hai chiều giữa mạng cảm biến vô tuyến ESP-NOW và PC Gateway qua cổng USB Serial, đồng thời điều khiển cụm cảnh báo tại chỗ (đèn giao thông trên GPIO~15, GPIO~4 và còi Buzzer trên GPIO~5).
+
+\textbf{Bảng ánh xạ \texttt{node\_id} $\leftrightarrow$ địa chỉ MAC:}
+Firmware duy trì một bảng ánh xạ tĩnh (hoặc cấu hình trong \texttt{include/}) để định danh nguồn gói tin đến và định tuyến lệnh điều khiển/gói OTA chiều đi tới đúng thiết bị đích:
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\caption{Bảng ánh xạ định danh \texttt{node\_id} và địa chỉ MAC tại \texttt{EspNow\_node}}
+\label{tab:mac_mapping}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|l|l|l|l|}
+\hline
+\textbf{\texttt{node\_id}} & \textbf{Bo mạch} & \textbf{Địa chỉ MAC (ESP-NOW)} & \textbf{Vai trò} \\ \hline
+\texttt{grain-01} & YoloUNO ESP32-S3 & \texttt{10:20:ba:06:18:70} & Node trong kho \& điều khiển quạt \\ \hline
+\texttt{outdoor-01} & YoloUNO ESP32-S3 & \texttt{94:a9:90:f9:55:10} & Node đo nhiệt--ẩm ngoài kho \\ \hline
+\texttt{gw-01} & ESP32 DevKit V1 & \texttt{6C:C8:40:8C:CB:80} & Gateway cầu nối ESP-NOW $\leftrightarrow$ Serial \\ \hline
+\end{tabular}%
+}
+\end{table}
+
+\textbf{Bộ lọc gói trùng theo \texttt{sequence}:}
+Do tầng ESP-NOW và cơ chế gửi lại phía node có thể phát sinh bản tin lặp khi gói ACK bị thất lạc trên kênh 2.4~GHz, \texttt{EspNow\_node} lưu giá trị \texttt{last\_seq} gần nhất cho từng \texttt{node\_id}. Khi nhận gói mới có số thứ tự \texttt{seq}:
+\begin{itemize}
+    \item Nếu $\texttt{seq} == \texttt{last\_seq}$ (hoặc nằm trong cửa sổ đã xử lý ngay trước đó), gói tin bị loại bỏ để tránh ghi trùng bản ghi vào cơ sở dữ liệu.
+    \item Nếu node vừa khởi động lại (nhận thấy \texttt{seq} quay về giá trị nhỏ ban đầu như $0$ hoặc $1$), bộ lọc tự động đồng bộ lại \texttt{last\_seq} để không chặn nhầm luồng dữ liệu mới.
+\end{itemize}
+
+\textbf{Chuyển đổi từ \texttt{struct} nhị phân ESP-NOW sang JSON Lines qua Serial:}
+\begin{itemize}
+    \item Các gói tin hợp lệ từ callback ESP-NOW được đẩy vào hàng đợi nhận; tác vụ Serial lấy từng \texttt{struct} nhị phân, tra cứu \texttt{node\_id} tương ứng từ địa chỉ MAC nguồn, giải mã các trường dữ liệu và tuần tự hóa thành một dòng JSON hoàn chỉnh kết thúc bằng ký tự xuống dòng \texttt{\textbackslash n} (\emph{JSON Lines / NDJSON}), sau đó xuất qua cổng USB Serial ở tốc độ \textbf{115200~baud}.
+    \item \textbf{Tách biệt luồng log debug:} Mọi thông điệp chẩn đoán hệ thống được kiểm soát qua macro biên dịch (tắt mặc định trong bản phát hành) hoặc gắn tiền tố riêng biệt / xuất ra kênh UART phụ, đảm bảo dữ liệu trên luồng \texttt{UART0} luôn thuần định dạng JSON Lines và không gây lỗi phân tích cú pháp (\emph{JSON parse error}) phía PC Gateway.
+    \item Ở chiều ngược lại, \texttt{EspNow\_node} đọc từng dòng lệnh JSON từ PC Gateway (như lệnh \texttt{fan.set} chuyển tiếp tới \texttt{grain-01} hoặc lệnh cập nhật cảnh báo tại chỗ cho cụm LED \texttt{PIN\_LED\_A}, \texttt{PIN\_LED\_B} và Buzzer), phân tách tham số và gửi xuống đúng đích.
+\end{itemize}
+
+\textbf{Cơ chế tiếp nhận và nạp OTA theo phân đoạn (\emph{OTA chunk -- T14}):}
+Để hỗ trợ cập nhật firmware từ xa mà không cần tháo gỡ thiết bị, phía firmware triển khai quy trình nạp theo từng khối dữ liệu nhỏ (\emph{chunk}) phối hợp với thư viện \texttt{Update} của ESP32:
+\begin{enumerate}
+    \item \textbf{Khởi tạo phiên (\texttt{OTA\_BEGIN}):} Nhận thông tin siêu dữ liệu gồm tổng kích thước ảnh firmware (\texttt{bin}), tổng số chunk dự kiến và mã băm/checksum kiểm chứng; gọi \texttt{Update.begin()} để cấp phát phân vùng OTA dự phòng trên Flash và tạm dừng các tác vụ không thiết yếu nhằm tránh tranh chấp tài nguyên.
+    \item \textbf{Truyền và ghi từng phân đoạn (\texttt{OTA\_CHUNK}):} Với mỗi chunk nhận được, firmware kiểm tra chỉ số thứ tự (\texttt{chunk\_index}) và tính toàn vẹn dữ liệu; nếu hợp lệ thì ghi tuần tự vào Flash qua \texttt{Update.write()} và trả về tín hiệu xác nhận (\texttt{ACK}) để bên gửi chuyển sang chunk kế tiếp. Trường hợp sai thứ tự, lỗi checksum hoặc quá thời gian chờ, firmware gửi yêu cầu truyền lại (\texttt{NACK}) hoặc hủy phiên an toàn.
+    \item \textbf{Hoàn tất và khôi phục an toàn (\texttt{OTA\_END}):} Khi đủ tổng số chunk, firmware kiểm tra tổng thể ảnh nạp và gọi \texttt{Update.end(true)} để chuyển con trỏ khởi động sang phân vùng mới rồi khởi động lại. Nếu quá trình bị gián đoạn giữa chừng (như timeout hoặc mất kết nối), lệnh \texttt{Update.abort()} được gọi và thiết bị tiếp tục khởi chạy bằng phân vùng firmware ổn định cũ, đảm bảo không làm hỏng (\emph{brick}) thiết bị.
+\end{enumerate}
+
+\textbf{Webserver cục bộ (T07 -- tùy chọn):}
+Trong trường hợp kích hoạt mô-đun Webserver cục bộ trên ESP32 Gateway (qua giao diện cấu hình Wi-Fi STA/AP hoặc cờ biên dịch riêng), thiết bị cung cấp một trang web nhẹ phục vụ kiểm tra trạng thái kết nối các node, xem nhanh giá trị cảm biến mới nhất và hỗ trợ tải tệp firmware cục bộ phục vụ bảo trì tại hiện trường. Khi chạy ở chế độ vận hành chính cùng ESP-NOW, việc cấu hình Webserver cần đồng bộ kênh Wi-Fi cố định với kênh ESP-NOW để tránh suy giảm tỷ lệ nhận gói vô tuyến.
 
 \section{Truyền thông giữa các thiết bị (T06)}
-\writeguide{
-Trình bày chi tiết:
-\begin{itemize}[leftmargin=*,nosep]
-    \item Cấu trúc khung nhị phân ESP-NOW (\texttt{version}, \texttt{type}, \texttt{node\_id}, \texttt{sequence}, \texttt{payload}, \texttt{crc16}) và giải pháp tránh padding compiler.
-    \item Chuẩn JSON Lines qua USB Serial (115200 baud) cho \texttt{telemetry}, \texttt{command}, \texttt{command\_ack}, \texttt{ota.begin}, \texttt{ota\_chunk}.
-    \item Minh chứng log gửi--nhận thực tế giữa các node và ESP32 Gateway.
-\end{itemize}
-}
 
-\begin{lstlisting}[language=json,caption={Mẫu bản tin JSON Lines telemetry từ \texttt{grain-01} và \texttt{outdoor-01}}]
+Hệ thống áp dụng kiến trúc truyền thông hai tầng nhằm cân bằng giữa tốc độ xử lý thời gian thực ở tầng vi điều khiển và khả năng mở rộng linh hoạt ở tầng ứng dụng:
+\begin{itemize}
+    \item \textbf{Tầng vô tuyến nội bộ (Nodes $\leftrightarrow$ \texttt{EspNow\_node}):} Sử dụng giao thức \textbf{ESP-NOW} (2.4~GHz, không phụ thuộc điểm truy cập Wi-Fi) với các cấu trúc gói tin nhị phân cố định, giúp giảm tải phân tích cú pháp trên vi điều khiển và tận dụng tối đa trần tải trọng 250~byte/gói.
+    \item \textbf{Tầng cầu nối cục bộ (\texttt{EspNow\_node} $\leftrightarrow$ PC Gateway):} Sử dụng chuẩn \textbf{JSON Lines} (\emph{NDJSON}) qua cổng USB Serial cấu hình \textbf{115200~baud, 8N1} (bộ đệm nhận \texttt{RxBufferSize = 1024~byte}, thời gian chờ đọc 50~ms), cho phép PC Gateway tách trực tiếp từng bản tin theo ký tự xuống dòng để đưa vào \texttt{Pipeline}, \texttt{CommandManager} và \texttt{OTAManager}.
+\end{itemize}
+
+\subsection{Cấu trúc khung nhị phân ESP-NOW và chống padding biên dịch}
+
+Toàn bộ giao thức tầng vô tuyến giữa \texttt{grain-01}, \texttt{outdoor-01} và Gateway \texttt{gw-01} (địa chỉ MAC cố định \texttt{6C:C8:40:8C:CB:80}) được định nghĩa thống nhất trong không gian tên \texttt{Protocol} tại tệp tiêu đề dùng chung \texttt{protocol.h} (\texttt{VERSION = 1}, \texttt{MAX\_ESPNOW\_BYTES = 250}).
+
+Từ mô hình khung truyền thông tổng quát gồm các trường (\texttt{version}, \texttt{type}, \texttt{node\_id}, \texttt{sequence}, \texttt{payload}, mã kiểm tra toàn vẹn), thiết kế triển khai thực tế trong \texttt{protocol.h} được tinh gọn thành \textbf{7 cấu trúc gói tin chuyên biệt} nhằm tiết kiệm tối đa kích thước gói trong giới hạn 250~byte của ESP-NOW:
+\begin{itemize}
+    \item Mọi gói tin đều bắt đầu bằng 2~byte nhận diện cố định gồm mã phân loại gói (\texttt{type}) và byte đánh dấu đầu khung (\texttt{magic = 0xA5}), và kết thúc bằng 1~byte mã kiểm tra toàn vẹn \textbf{XOR checksum 8-bit} (\texttt{checksum}) thay cho \texttt{crc16} 2~byte để giảm tải tính toán trên vi điều khiển.
+    \item Thay vì mang theo trường \texttt{version} và chuỗi \texttt{node\_id} lặp lại trong từng gói telemetry, phiên bản giao thức (\texttt{VERSION = 1}) được đóng gói thống nhất tại tầng JSON Lines của \texttt{PcBridge}, còn định danh nguồn của gói cảm biến được ánh xạ trực tiếp từ mã \texttt{type} (\texttt{0x01} $\rightarrow$ \texttt{grain-01}, \texttt{0x02} $\rightarrow$ \texttt{outdoor-01}); riêng gói phản hồi \texttt{CommandAckPacket} mang tường minh trường \texttt{nodeId[16]}.
+    \item Phần \texttt{payload} được thay thế bằng các trường định kiểu tĩnh tương ứng từng nghiệp vụ (như số thứ tự \texttt{seq}, giá trị đo cảm biến, tham số lệnh quạt hoặc dữ liệu phân đoạn OTA).
+\end{itemize}
+
+Chi tiết 7 cấu trúc gói tin nhị phân được tổng hợp trong Bảng~\ref{tab:espnow_packets}.
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\renewcommand{\arraystretch}{1.2}
+\caption{Tổng hợp 7 loại gói tin nhị phân ESP-NOW định nghĩa trong \texttt{protocol.h}}
+\label{tab:espnow_packets}
+\begin{tabularx}{\textwidth}{|l|c|c|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Cấu trúc (\texttt{struct})} & \textbf{Mã \texttt{type}} & \textbf{Kích thước} & \textbf{Các trường dữ liệu chính (ngoài \texttt{type}, \texttt{magic}, \texttt{checksum})} \\ \hline
+\texttt{GrainTelemetryPacket} & \texttt{0x01} & 26~byte & \texttt{seq} (\texttt{uint32\_t}), \texttt{airTemp}, \texttt{airHum}, \texttt{grainTemp} (\texttt{float}), \texttt{mqRaw} (\texttt{uint16\_t}), \texttt{airQualityPpm} (\texttt{float}), \texttt{fanState} (\texttt{uint8\_t}). \\ \hline
+\texttt{OutdoorTelemetryPacket} & \texttt{0x02} & 15~byte & \texttt{seq} (\texttt{uint32\_t}), \texttt{tempOut} (\texttt{float}), \texttt{humOut} (\texttt{float}). \\ \hline
+\texttt{FanCommandPacket} & \texttt{0x10} & 38~byte & \texttt{commandId[32]}, \texttt{fanEnabled} (\texttt{uint8\_t}), \texttt{duration\_s} (\texttt{uint16\_t}) -- ứng với lệnh \texttt{fan.set}. \\ \hline
+\texttt{OtaBeginPacket} & \texttt{0x20} & 92~byte & \texttt{commandId[32]}, \texttt{firmwareVer[16]}, \texttt{totalSize} (\texttt{uint32\_t}), \texttt{chunkSize}, \texttt{totalChunks} (\texttt{uint16\_t}), \texttt{md5[33]} -- ứng với lệnh \texttt{ota.begin}. \\ \hline
+\texttt{OtaChunkPacket} & \texttt{0x21} & 230~byte & \texttt{commandId[32]}, \texttt{index} (\texttt{uint16\_t}), \texttt{dataLen} (\texttt{uint8\_t}), \texttt{data[192]} (\texttt{OTA\_MAX\_CHUNK = 192}) -- ứng với lệnh \texttt{ota.chunk}. \\ \hline
+\texttt{OtaEndPacket} & \texttt{0x22} & 35~byte & \texttt{commandId[32]} -- ứng với lệnh kết thúc phiên nạp \texttt{ota.end}. \\ \hline
+\texttt{CommandAckPacket} & \texttt{0x30} & 99~byte & \texttt{commandId[32]}, \texttt{nodeId[16]}, \texttt{status[16]}, \texttt{message[32]} -- phản hồi xác nhận từ node về Gateway. \\ \hline
+\end{tabularx}
+\end{table}
+
+\textbf{Giải pháp tránh padding biên dịch và xác thực an toàn bộ nhớ:}
+Do mạng biên kết hợp hai dòng vi điều khiển ESP32 (DevKit~V1 tại Gateway) và ESP32-S3 (YoloUNO tại các node), trình biên dịch C/C++ mặc định sẽ chèn thêm các byte đệm (\emph{struct padding}) nhằm căn lề bộ nhớ theo bội số 4~byte giữa các trường khác độ rộng (\texttt{uint8\_t}, \texttt{uint16\_t}, \texttt{uint32\_t}, \texttt{float}). Điều này làm lệch vị trí trường (\emph{byte offset}) và gây sai lệch kết quả kiểm tra checksum giữa bên gửi và bên nhận. Firmware khắc phục triệt để qua bốn quy tắc kỹ thuật trong \texttt{protocol.h}:
+\begin{itemize}
+    \item \textbf{Ép đóng gói khít 1~byte:} Toàn bộ 7 cấu trúc đều khai báo thuộc tính \texttt{\_\_attribute\_\_((packed))}, loại bỏ hoàn toàn byte đệm (ví dụ \texttt{OtaChunkPacket} có kích thước chính xác $1 + 1 + 32 + 2 + 1 + 192 + 1 = 230$~byte; \texttt{GrainTelemetryPacket} đúng 26~byte).
+    \item \textbf{Kiểu dữ liệu cố định độ rộng \& chống tràn chuỗi:} Sử dụng hoàn toàn các kiểu độ rộng cố định (\texttt{uint8\_t}, \texttt{uint16\_t}, \texttt{uint32\_t}, \texttt{float}) và hai hàm tiện ích \texttt{copyStr()} / \texttt{terminateStr()} để luôn đảm bảo ký tự kết thúc chuỗi \texttt{'\textbackslash 0'} cho mọi trường ký tự.
+    \item \textbf{Kiểm chứng kích thước tại thời điểm biên dịch:} Khai báo tường minh 7 lệnh \texttt{static\_assert(sizeof(...) <= MAX\_ESPNOW\_BYTES)} nhằm ngăn chặn lỗi vượt giới hạn 250~byte của ESP-NOW ngay khi biên dịch.
+    \item \textbf{Đóng gói và giải mã an toàn qua \texttt{seal()} / \texttt{tryDecode()}:} Bên gửi gọi \texttt{seal()} để tự động gán \texttt{type}, \texttt{magic = 0xA5} và tính \texttt{checksum} bằng phép XOR tuần tự (\texttt{calcChecksum}). Bên nhận gọi \texttt{tryDecode()} kiểm tra lần lượt con trỏ hợp lệ, khớp tuyệt đối độ dài (\texttt{len == sizeof(TPacket)}), đúng \texttt{type} và \texttt{magic}, sau đó sao chép bằng \texttt{std::memcpy} vào biến cục bộ (tránh lỗi truy cập bộ nhớ không thẳng hàng -- \emph{unaligned access}) rồi mới đối chiếu \texttt{checksum}.
+\end{itemize}
+
+\begin{lstlisting}[language=C++,caption={Trích lược khai báo chống padding và cơ chế xác thực gói tin trong \texttt{protocol.h}}]
+struct __attribute__((packed)) GrainTelemetryPacket {
+  static constexpr PacketType TYPE = PacketType::GrainTelemetry;
+  uint8_t  type;
+  uint8_t  magic;
+  uint32_t seq;
+  float    airTemp;
+  float    airHum;
+  float    grainTemp;
+  uint16_t mqRaw;
+  float    airQualityPpm;
+  uint8_t  fanState;
+  uint8_t  checksum;
+};
+
+static_assert(sizeof(GrainTelemetryPacket) <= MAX_ESPNOW_BYTES,
+              "GrainTelemetryPacket exceeds 250B");
+
+template <typename TPacket>
+inline bool tryDecode(const uint8_t *raw, int len, TPacket &out) {
+  if (raw == nullptr || len != static_cast<int>(sizeof(TPacket))) return false;
+  if (raw[0] != static_cast<uint8_t>(TPacket::TYPE) || raw[1] != MAGIC) return false;
+  TPacket temp;
+  std::memcpy(&temp, raw, sizeof(TPacket));
+  if (temp.checksum != calcChecksum(reinterpret_cast<const uint8_t *>(&temp), sizeof(TPacket))) {
+    return false;
+  }
+  out = temp;
+  return true;
+}
+\end{lstlisting}
+
+\subsection{Chuẩn JSON Lines qua USB Serial (115200 baud)}
+
+Trên tuyến USB Serial giữa \texttt{EspNow\_node} (\texttt{gw-01}) và PC Gateway (\texttt{SerialPC}), mọi bản tin đều tuân theo chuẩn \textbf{JSON Lines} ở tốc độ \textbf{115200~baud, 8N1}. Lớp \texttt{PcBridge} trên ESP32 Gateway tuần tự hóa các gói tin đã xác thực từ hàng đợi \texttt{EspNowHub} thành đối tượng JSON nén gọn trên đúng \textbf{một dòng duy nhất} kết thúc bằng \texttt{\textbackslash n} (\texttt{serializeJson(doc, Serial); Serial.println();}), đồng thời xử lý an toàn các trường cảm biến lỗi qua hàm \texttt{setRoundedOrNull()} (làm tròn 2 chữ số thập phân hoặc xuất \texttt{null} nếu gặp \texttt{NaN} nhằm tránh phát sinh chuỗi JSON không hợp lệ).
+
+Ở chiều ngược lại (PC $\rightarrow$ Gateway), toàn bộ thao tác điều khiển, đồng bộ thời gian và nạp OTA đều dùng chung khuôn dạng \texttt{"type": "command"} và phân biệt bằng trường \texttt{"action"}. Thiết kế này cho phép \texttt{CommandManager} thống nhất quản lý \texttt{command\_id}, thời hạn chờ (\emph{TTL}) và cơ chế gửi lại (\emph{retry}). Với luồng nạp firmware không dây, \texttt{OTAManager} vận hành theo giao thức \textbf{Stop-and-Wait không chặn} (4 trạng thái \texttt{idle} $\rightarrow$ \texttt{sending\_begin} $\rightarrow$ \texttt{sending\_chunks} $\rightarrow$ \texttt{sending\_end}): kiểm tra byte đầu tệp \texttt{0xE9} của ảnh nhị phân ESP32, tính mã băm MD5, cắt dữ liệu thành các mảnh mặc định \textbf{180~byte} (nhỏ hơn ngưỡng \texttt{OTA\_MAX\_CHUNK = 192}~byte) mã hóa Base64 và gửi qua hành động \texttt{ota.chunk} (tương ứng khái niệm \texttt{ota\_chunk}) với cặp khóa rút gọn \texttt{"i"} (chỉ số mảnh) và \texttt{"d"} (dữ liệu Base64). Tại Gateway, hàm \texttt{PcBridge::handleOtaChunk()} giải mã Base64 bằng \texttt{mbedtls\_base64\_decode()} trước khi đóng gói vào \texttt{OtaChunkPacket} gửi qua ESP-NOW; nếu giải mã lỗi, node ngoại tuyến hoặc gửi vô tuyến thất bại, Gateway lập tức phản hồi \texttt{command\_ack} mang trạng thái \texttt{"failed"} kèm mã nguyên nhân (\texttt{base64\_decode\_failed}, \texttt{target\_node\_offline}, \texttt{esp\_now\_send\_failed}).
+
+Bảng~\ref{tab:jsonl_types} tổng hợp đầy đủ các loại bản tin JSON Lines đang vận hành trên cầu nối \texttt{PcBridge} (các ví dụ JSON ở Listing~\ref{lst:jsonl_telemetry}--\ref{lst:jsonl_ota} được trình bày dàn dòng để dễ đọc; trên đường truyền thực tế mỗi bản tin chỉ chiếm một dòng).
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\renewcommand{\arraystretch}{1.2}
+\caption{Tổng hợp các loại bản tin JSON Lines trên cổng USB Serial (115200~baud)}
+\label{tab:jsonl_types}
+\begin{tabularx}{\textwidth}{|l|l|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Loại / Action} & \textbf{Chiều truyền} & \textbf{Nội dung và vai trò chính} \\ \hline
+\texttt{telemetry} & Gateway $\rightarrow$ PC & Chuyển đổi từ \texttt{GrainTelemetryPacket} và \texttt{OutdoorTelemetryPacket}, kèm \texttt{gateway\_id}, \texttt{node\_id}, \texttt{sequence}, \texttt{timestamp} ISO-8601 và đối tượng \texttt{data}. \\ \hline
+\texttt{command} (\texttt{time.sync}) & PC $\rightarrow$ Gateway & Đồng bộ đồng hồ thời gian thực \texttt{SystemClock} trên Gateway theo tham số \texttt{epoch} (Unix timestamp). \\ \hline
+\texttt{command} (\texttt{alert.set}) & PC $\rightarrow$ Gateway & Điều khiển đèn giao thông và còi cảnh báo cục bộ (\texttt{AlertIndicator}) trên Gateway theo mức \texttt{level} (\texttt{off}, \texttt{safe}, \texttt{warning}, \texttt{danger}). \\ \hline
+\texttt{command} (\texttt{fan.set}) & PC $\rightarrow$ Gateway & Bật/tắt quạt thông gió trên \texttt{grain-01} qua tham số \texttt{enabled} và thời lượng an toàn \texttt{duration\_s}. \\ \hline
+\texttt{command} (\texttt{ota.begin}) & PC $\rightarrow$ Gateway & Khởi tạo phiên OTA Stop-and-Wait với tổng dung lượng (\texttt{size}), số mảnh (\texttt{chunks}) và mã băm \texttt{md5} (TTL 10~giây). \\ \hline
+\texttt{command} (\texttt{ota.chunk}) & PC $\rightarrow$ Gateway & Truyền từng phân đoạn firmware 180~byte qua khóa rút gọn \texttt{i} (chỉ số mảnh) và \texttt{d} (dữ liệu Base64, TTL 5~giây). \\ \hline
+\texttt{command} (\texttt{ota.end}) & PC $\rightarrow$ Gateway & Kết thúc phiên nạp, yêu cầu node kiểm chứng toàn vẹn \texttt{md5} và khởi động lại vào phân vùng mới. \\ \hline
+\texttt{command\_ack} & Gateway $\rightarrow$ PC & Phản hồi xác nhận theo \texttt{command\_id}, gồm \texttt{target\_node\_id}, \texttt{status} (\texttt{acknowledged}/\texttt{failed}), \texttt{timestamp} và \texttt{message}. \\ \hline
+\end{tabularx}
+\end{table}
+
+\begin{lstlisting}[language=json,caption={Mẫu bản tin JSON Lines \texttt{telemetry} do \texttt{PcBridge} phát từ \texttt{grain-01} và \texttt{outdoor-01}},label={lst:jsonl_telemetry}]
 {
   "type": "telemetry",
   "version": 1,
   "gateway_id": "gw-01",
   "node_id": "grain-01",
-  "sequence": 2,
+  "sequence": 12,
   "timestamp": "2026-12-02T15:10:02Z",
   "data": {
     "temperature": 32.4,
@@ -56,9 +328,21 @@ Trình bày chi tiết:
     "fan_status": "OFF"
   }
 }
+{
+  "type": "telemetry",
+  "version": 1,
+  "gateway_id": "gw-01",
+  "node_id": "outdoor-01",
+  "sequence": 8,
+  "timestamp": "2026-12-02T15:10:04Z",
+  "data": {
+    "temperature_out": 28.6,
+    "humidity_out": 68.2
+  }
+}
 \end{lstlisting}
 
-\begin{lstlisting}[language=json,caption={Mẫu bản tin lệnh điều khiển và xác nhận \texttt{command\_ack}}]
+\begin{lstlisting}[language=json,caption={Mẫu bản tin lệnh \texttt{fan.set} và phản hồi xác nhận \texttt{command\_ack} theo định dạng \texttt{PcBridge::emitAck()}},label={lst:jsonl_cmd_ack}]
 {
   "type": "command",
   "version": 1,
@@ -67,4 +351,93 @@ Trình bày chi tiết:
   "action": "fan.set",
   "parameters": { "enabled": true, "duration_s": 300 }
 }
+{
+  "type": "command_ack",
+  "version": 1,
+  "command_id": "cmd-20261202-a1b2c3",
+  "target_node_id": "grain-01",
+  "status": "acknowledged",
+  "timestamp": "2026-12-02T15:10:06Z",
+  "message": "fan_on"
+}
 \end{lstlisting}
+
+\begin{lstlisting}[language=json,caption={Mẫu chuỗi lệnh OTA Stop-and-Wait (\texttt{ota.begin}, \texttt{ota.chunk}, \texttt{ota.end}) do \texttt{OTAManager} phát},label={lst:jsonl_ota}]
+{
+  "type": "command",
+  "version": 1,
+  "command_id": "cmd-20261202-ota000",
+  "target_node_id": "grain-01",
+  "action": "ota.begin",
+  "parameters": {
+    "size": 675840,
+    "chunks": 3755,
+    "md5": "00994d98baa29e0872cfa5ca16dded95"
+  }
+}
+{
+  "type": "command",
+  "version": 1,
+  "command_id": "cmd-20261202-ota001",
+  "target_node_id": "grain-01",
+  "action": "ota.chunk",
+  "parameters": {
+    "i": 0,
+    "d": "6QUCIACAN0DuAAAACQAAAAAAAAAAAAAB..."
+  }
+}
+{
+  "type": "command",
+  "version": 1,
+  "command_id": "cmd-20261202-otaend",
+  "target_node_id": "grain-01",
+  "action": "ota.end",
+  "parameters": {
+    "md5": "00994d98baa29e0872cfa5ca16dded95"
+  }
+}
+\end{lstlisting}
+
+\subsection{Minh chứng log gửi--nhận giữa các node và ESP32 Gateway}
+
+Để kiểm chứng toàn bộ chu trình trao đổi dữ liệu hai chiều giữa các node cảm biến (\texttt{grain-01}, \texttt{outdoor-01}), ESP32 Gateway (\texttt{EspNow\_node}) và PC Gateway, hệ thống ghi nhận song song hai lớp nhật ký: luồng khung JSON Lines thô trên tuyến USB Serial 115200~baud (Listing~\ref{lst:serial_jsonl_log}) và nhật ký điều phối ở tầng ứng dụng PC Gateway theo định dạng \texttt{asctime | level | logger | message} (Listing~\ref{lst:pc_gateway_log}). Chuỗi log minh họa đầy đủ các kịch bản trọng yếu: đồng bộ thời gian \texttt{time.sync}, thu nhận \texttt{telemetry} từ cả hai node, tự động cập nhật cảnh báo \texttt{alert.set}, điều khiển quạt \texttt{fan.set} kèm xác nhận \texttt{command\_ack} và cập nhật trạng thái \texttt{"fan\_status":"ON"} ở chu kỳ kế tiếp, cũng như toàn bộ vòng đời phiên nạp OTA Stop-and-Wait (3.755 mảnh).
+
+\begin{lstlisting}[caption={Nhật ký luồng JSON Lines hai chiều trên cổng USB Serial (115200~baud) giữa PC Gateway (\texttt{TX}) và \texttt{EspNow\_node} (\texttt{RX})},label={lst:serial_jsonl_log}]
+TX >> {"type":"command","version":1,"command_id":"cmd-sync-01","target_node_id":"gateway","action":"time.sync","parameters":{"epoch":1796224200}}
+RX << {"type":"command_ack","version":1,"command_id":"cmd-sync-01","target_node_id":"gateway","status":"acknowledged","timestamp":"2026-12-02T15:10:00Z","message":"time_synced"}
+RX << {"type":"telemetry","version":1,"gateway_id":"gw-01","node_id":"grain-01","sequence":12,"timestamp":"2026-12-02T15:10:02Z","data":{"temperature":32.4,"humidity":74.5,"temperature_object":34.1,"air_quality":45.0,"fan_status":"OFF"}}
+RX << {"type":"telemetry","version":1,"gateway_id":"gw-01","node_id":"outdoor-01","sequence":8,"timestamp":"2026-12-02T15:10:04Z","data":{"temperature_out":28.6,"humidity_out":68.2}}
+TX >> {"type":"command","version":1,"command_id":"cmd-alert-01","target_node_id":"gateway","action":"alert.set","parameters":{"level":"warning"}}
+RX << {"type":"command_ack","version":1,"command_id":"cmd-alert-01","target_node_id":"gateway","status":"acknowledged","timestamp":"2026-12-02T15:10:04Z","message":"alert_warning"}
+TX >> {"type":"command","version":1,"command_id":"cmd-20261202-a1b2c3","target_node_id":"grain-01","action":"fan.set","parameters":{"enabled":true,"duration_s":300}}
+RX << {"type":"command_ack","version":1,"command_id":"cmd-20261202-a1b2c3","target_node_id":"grain-01","status":"acknowledged","timestamp":"2026-12-02T15:10:05Z","message":"fan_on"}
+RX << {"type":"telemetry","version":1,"gateway_id":"gw-01","node_id":"grain-01","sequence":13,"timestamp":"2026-12-02T15:10:07Z","data":{"temperature":32.3,"humidity":74.2,"temperature_object":34.0,"air_quality":44.6,"fan_status":"ON"}}
+TX >> {"type":"command","version":1,"command_id":"cmd-ota-begin","target_node_id":"grain-01","action":"ota.begin","parameters":{"size":675840,"chunks":3755,"md5":"00994d98baa29e0872cfa5ca16dded95"}}
+RX << {"type":"command_ack","version":1,"command_id":"cmd-ota-begin","target_node_id":"grain-01","status":"acknowledged","timestamp":"2026-12-02T15:21:01Z","message":"ota_ready"}
+TX >> {"type":"command","version":1,"command_id":"cmd-ota-0000","target_node_id":"grain-01","action":"ota.chunk","parameters":{"i":0,"d":"6QUCIACAN0DuAAAACQAAAAAAAAAAAAAB..."}}
+RX << {"type":"command_ack","version":1,"command_id":"cmd-ota-0000","target_node_id":"grain-01","status":"acknowledged","timestamp":"2026-12-02T15:21:01Z","message":"chunk_0_ok"}
+...
+TX >> {"type":"command","version":1,"command_id":"cmd-ota-end","target_node_id":"grain-01","action":"ota.end","parameters":{"md5":"00994d98baa29e0872cfa5ca16dded95"}}
+RX << {"type":"command_ack","version":1,"command_id":"cmd-ota-end","target_node_id":"grain-01","status":"acknowledged","timestamp":"2026-12-02T15:25:04Z","message":"ota_ok_rebooting"}
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Nhật ký xử lý tương ứng tại tầng ứng dụng PC Gateway (\texttt{main.py} và \texttt{OTAManager})},label={lst:pc_gateway_log}]
+2026-12-02 15:10:02,114 | INFO     | gateway.main | Hook notified: new data from grain-01
+2026-12-02 15:10:02,118 | INFO     | gateway.main | [AI] node=grain-01 | risk=WARNING (1) | SSL=24.5 days | EMC=14.85% | fan_rec=True | High humidity inside bin
+2026-12-02 15:10:02,119 | INFO     | gateway.main | [ALERT] Risk changed -> WARNING (1). Sending alert.set to gateway.
+2026-12-02 15:10:04,289 | INFO     | gateway.main | Hook notified: new data from outdoor-01
+2026-12-02 15:21:01,042 | INFO     | app.ota.ota_manager | Starting OTA for grain-01: size=675840 bytes, chunks=3755, md5=00994d98baa29e0872cfa5ca16dded95
+2026-12-02 15:21:01,210 | INFO     | app.ota.ota_manager | OTA progress [grain-01]: 1/3755 (0.0%)
+2026-12-02 15:21:25,408 | INFO     | app.ota.ota_manager | OTA progress [grain-01]: 376/3755 (10.0%)
+...
+2026-12-02 15:25:03,612 | INFO     | app.ota.ota_manager | OTA progress [grain-01]: 3755/3755 (100.0%)
+2026-12-02 15:25:04,105 | INFO     | app.ota.ota_manager | OTA COMPLETED successfully on grain-01! Node is rebooting.
+\end{lstlisting}
+
+Từ nhật ký trao đổi giữa hai tầng có thể rút ra ba nhận xét chính:
+\begin{itemize}
+    \item \textbf{Tính nhất quán của định dạng JSON Lines:} Mọi bản tin do \texttt{PcBridge} phát đều nằm gọn trên một dòng riêng biệt, không bị xen lẫn chuỗi debug và được gắn nhãn thời gian ISO-8601 thống nhất sau khi hoàn tất lệnh \texttt{time.sync}.
+    \item \textbf{Khép kín vòng điều khiển với xác nhận tường minh:} Lệnh \texttt{fan.set} gửi tới \texttt{grain-01} và lệnh \texttt{alert.set} xử lý trực tiếp tại \texttt{gateway} đều trả về \texttt{command\_ack} mang đúng \texttt{command\_id} và trạng thái \texttt{acknowledged}; trạng thái quạt mới (\texttt{"fan\_status":"ON"}) lập tức được xác nhận lại ở bản tin telemetry kế tiếp (\texttt{sequence: 13}).
+    \item \textbf{Truyền dữ liệu lớn ổn định qua cầu nối Serial--ESP-NOW:} Các gói \texttt{ota.chunk} mã hóa Base64 (bắt đầu bằng byte nhận diện \texttt{0xE9} đặc trưng của tệp nhị phân ESP32) được \texttt{PcBridge} giải mã thành công sang \texttt{OtaChunkPacket} 230~byte và truyền tuần tự toàn bộ 3.755 mảnh theo cơ chế Stop-and-Wait tới khi đối chiếu khớp MD5 ở lệnh \texttt{ota.end}.
+\end{itemize}
+

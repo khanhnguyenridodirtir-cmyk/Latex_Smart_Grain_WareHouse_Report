@@ -241,22 +241,35 @@ Từ tập tính năng \texttt{F01--F10} ở Chương~1, hệ thống được p
 
 \subsection{Lớp cảm biến và chấp hành}
 \label{subsec:lop-cam-bien-va-chap-hanh}
-\writeguide{
-Trình bày yêu cầu đo (nhiệt độ không khí, độ ẩm, nhiệt độ khối hạt, chất lượng không khí, nhiệt độ/độ ẩm ngoài kho), loại cảm biến sử dụng, giao tiếp phần cứng (I2C/OneWire/ADC/PWM), chu kỳ lấy mẫu và lý do lựa chọn.
-}
-\todo{Viết nội dung Mục 2.3.1}
+Lớp cảm biến và chấp hành được triển khai trên các nút YoloUno (\texttt{ESP32-S3}) tại khu vực trong kho (\texttt{grain-01}), ngoài kho (\texttt{outdoor-01}) và trạm Gateway (\texttt{gw-01}), đảm nhiệm thu thập dữ liệu môi trường và thực thi điều khiển tại chỗ:
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{Nhiệt độ và độ ẩm không khí trong kho:} Sử dụng cảm biến \texttt{DHT20} giao tiếp \textbf{I2C} (địa chỉ \texttt{0x38}, chân \texttt{SDA=11}, \texttt{SCL=12}), tích hợp kiểm tra toàn vẹn \texttt{CRC-8} khi đọc dữ liệu.
+    \item \textbf{Nhiệt độ khối hạt:} Sử dụng đầu dò \texttt{DS18B20} giao tiếp \textbf{1-Wire} (chân \texttt{GPIO~4}) nhằm đo trực tiếp tình trạng sinh nhiệt bên trong khối nông sản.
+    \item \textbf{Chất lượng không khí:} Sử dụng cảm biến khí \texttt{MQ-135} đọc tín hiệu tương tự qua \textbf{ADC} (chân \texttt{GPIO~1} qua cầu phân áp), áp dụng kỹ thuật lấy trung bình cắt ngọn 16~mẫu (loại bỏ cực đại và cực tiểu) để lọc nhiễu trước khi ước lượng nồng độ \texttt{ppm}.
+    \item \textbf{Nhiệt độ và độ ẩm ngoài kho (\texttt{outdoor-01}):} Sử dụng cảm biến nhiệt--ẩm công nghiệp giao tiếp \textbf{RS485 Modbus RTU} qua \texttt{Serial1} (9600~baud, \texttt{Slave ID~4}), đọc trực tiếp thanh ghi Holding Register theo chu kỳ \textbf{6~giây/lần} để đối chiếu điều kiện thông gió.
+    \item \textbf{Cơ cấu chấp hành và cảnh báo:} Nút \texttt{grain-01} đóng/ngắt quạt thông gió bằng \textbf{Module Mini Relay} qua ngõ ra số (\texttt{GPIO~6}) có hỗ trợ thời gian duy trì (\texttt{duration\_s}), trong khi \texttt{ESP32 DevKit} Gateway điều khiển cụm đèn giao thông 3~mức (Xanh -- Vàng -- Đỏ) và còi \texttt{Buzzer} cảnh báo tại chỗ.
+\end{itemize}
+Việc lựa chọn cảm biến, chuẩn giao tiếp và chu kỳ lấy mẫu dựa trên các cân nhắc thiết kế sau:
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{Phù hợp tốc độ biến thiên của môi trường kho:} Nhiệt độ, độ ẩm và nồng độ khí trong kho bảo quản thay đổi chậm; chu kỳ lấy mẫu \textbf{5~giây} (trong kho) và \textbf{6~giây} (ngoài kho) giúp theo dõi sát diễn biến mà không gây nghẽn đường truyền và giảm tải lưu trữ.
+    \item \textbf{Tối ưu độ tin cậy và chống nhiễu theo vị trí lắp đặt:} \texttt{I2C} (\texttt{DHT20}) và \texttt{1-Wire} (\texttt{DS18B20}) tiết kiệm chân GPIO và dễ mở rộng điểm đo trong kho; đọc \texttt{ADC} kết hợp lọc trung bình cắt ngọn giúp tín hiệu \texttt{MQ-135} ổn định; còn \texttt{RS485 Modbus} chống nhiễu hiệu quả khi đi dây ở môi trường ngoài trời.
+    \item \textbf{Đảm bảo vận hành an toàn và độc lập:} Điều khiển quạt bằng rơ-le giúp cách ly mạch điều khiển với tải công suất, đồng thời hệ thống đèn giao thông và còi tại Gateway giúp người vận hành nhận biết ngay mức rủi ro ngay cả khi mất kết nối mạng.
+\end{itemize}
 
 \subsection{Lớp giao tiếp}
 \label{subsec:lop-giao-tiep}
-\writeguide{
-Phân tích 3 chặng giao tiếp và lý do thiết kế hợp đồng truyền thông:
+Lớp giao tiếp chuẩn hóa hợp đồng truyền thông qua 3~chặng nối tiếp từ nút cảm biến đến nền tảng đám mây (\texttt{T06}), đảm bảo tính gọn nhẹ, toàn vẹn dữ liệu và khả năng chịu lỗi:
 \begin{enumerate}[leftmargin=*,nosep]
-    \item \textbf{Node $\leftrightarrow$ ESP32 Gateway (ESP-NOW -- T06):} khung nhị phân nhỏ gọn, không phụ thuộc padding của compiler (\texttt{\_\_attribute\_\_((packed))}), có version, loại gói, \texttt{node\_id}, \texttt{sequence}, payload và CRC/checksum; có ACK và retry giới hạn cho gói lệnh.
-    \item \textbf{ESP32 Gateway $\leftrightarrow$ PC Gateway (USB Serial):} chuẩn \textbf{JSON Lines} (UTF-8 kết thúc bằng \texttt{\textbackslash n}, 115200 baud); tách biệt hoàn toàn dữ liệu JSON và log debug; bỏ qua gói sai định dạng hoặc trùng \texttt{sequence}.
-    \item \textbf{PC Gateway $\leftrightarrow$ CoreIOT (MQTT/HTTPS):} topic telemetry, attributes và RPC theo chuẩn ThingsBoard/CoreIOT Gateway API.
+    \item \textbf{Node $\leftrightarrow$ ESP32 Gateway (\texttt{ESP-NOW} -- \texttt{T06}):} Sử dụng 7~khung nhị phân nhỏ gọn gắn thuộc tính \texttt{\_\_attribute\_\_((packed))} (từ 15~byte cho \texttt{OutdoorTelemetryPacket}, 26~byte cho \texttt{GrainTelemetryPacket} đến tối đa 230~byte cho \texttt{OtaChunkPacket} với tải OTA tối đa 192~byte), kiểm tra giới hạn 250~byte ngay lúc biên dịch bằng \texttt{static\_assert}. Mỗi khung gồm loại gói (\texttt{type}), byte nhận diện (\texttt{magic = 0xA5}), số thứ tự \texttt{seq} (với telemetry) hoặc mã lệnh \texttt{commandId} (với lệnh/OTA), dữ liệu tải và mã kiểm tra \textbf{XOR checksum 8-bit}. Các gói lệnh và OTA áp dụng cơ chế xác nhận \texttt{CommandAck} kết hợp thử lại (\textit{retry}) giới hạn 3~lần từ PC Gateway.
+    \item \textbf{ESP32 Gateway $\leftrightarrow$ PC Gateway (\texttt{USB Serial}):} Áp dụng chuẩn \textbf{JSON Lines} (chuỗi UTF-8 kết thúc bằng \texttt{\textbackslash n}, tốc độ 115200~baud, bộ đệm thu \texttt{RX = 1024~byte} trên ESP32 và giới hạn dòng \texttt{MAX\_LINE\_SIZE = 1024} trên PC, phiên bản giao thức \texttt{version = 1}) chuyển tiếp hai chiều qua mô-đun \texttt{PcBridge}. Kênh này hỗ trợ các bản tin \texttt{telemetry}, \texttt{command\_ack} và \texttt{command} (\texttt{time.sync}, \texttt{alert.set}, \texttt{fan.set}, nhóm lệnh \texttt{ota.*} mã hóa Base64); dữ liệu JSON tách biệt với log gỡ lỗi, phía Gateway chỉ phân tích dòng bắt đầu bằng \texttt{\{} (trả lỗi \texttt{invalid\_json} khi sai cú pháp), còn phía PC Gateway kiểm tra hợp lệ và loại bỏ gói trùng \texttt{sequence}.
+    \item \textbf{PC Gateway $\leftrightarrow$ CoreIoT (\texttt{MQTT}):} Kết nối tới máy chủ \texttt{app.coreiot.io} (cổng \texttt{1883}, xác thực bằng \textit{Access Token}, \texttt{QoS = 1}, \texttt{keepalive = 60~s}, tự động kết nối lại với độ trễ 2--30~s) theo chuẩn ThingsBoard/CoreIoT Gateway API thông qua \texttt{CloudCoreIoT} và \texttt{CoreIoT\_CUC}. Hệ thống khai báo thiết bị con qua \texttt{v1/gateway/connect}, đẩy dữ liệu cảm biến, kết quả AI, trạng thái \texttt{ONLINE}/\texttt{OFFLINE}, chế độ điều khiển (\texttt{AUTO}/\texttt{MANUAL}) và tiến độ OTA qua \texttt{v1/gateway/telemetry}; đồng thời đăng ký lắng nghe lệnh từ xa trên cả hai topic \texttt{v1/gateway/rpc} và \texttt{v1/devices/me/rpc/request/+} để thực thi 3~phương thức \texttt{fan.set}, \texttt{mode.set} và \texttt{ota.start} qua \texttt{CommandRPC}.
 \end{enumerate}
-}
-\todo{Viết nội dung Mục 2.3.2}
+Việc thiết kế tách bạch hợp đồng truyền thông theo từng chặng dựa trên các lý do sau:
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{Tối ưu tài nguyên và độ tin cậy ở chặng vô tuyến:} Khung nhị phân \texttt{packed} loại bỏ byte đệm của trình biên dịch, kết hợp xác thực \texttt{magic} và \texttt{checksum} ngay tầng thu cùng cơ chế \texttt{ACK}/\textit{retry} giới hạn giúp vượt qua nhiễu vô tuyến mà không làm nghẽn mạng \texttt{ESP-NOW}.
+    \item \textbf{Tách biệt tầng thu phát và dễ kiểm thử ở cầu nối biên:} Tại \texttt{EspNowHub}, việc tự động đăng ký địa chỉ MAC nút kết hợp vùng găng ngắt (\texttt{ISR}) giúp chuyển tiếp ổn định sang \texttt{PcBridge}; định dạng \textbf{JSON Lines} giúp dễ quan sát khi gỡ lỗi, xử lý an toàn lỗi cú pháp và lọc trùng \texttt{sequence} trước khi đưa vào lưu trữ hay mô hình AI.
+    \item \textbf{Chuẩn hóa tích hợp đám mây và giảm độ trễ phản hồi:} Quản lý nhiều nút con qua một phiên \texttt{MQTT} duy nhất trên PC Gateway giúp dễ mở rộng hệ thống; việc sử dụng \texttt{QoS = 1} kèm phản hồi xác nhận RPC ngay khi tiếp nhận lệnh giúp đảm bảo độ tin cậy đường truyền và tránh lỗi quá hạn trên giao diện CoreIoT.
+\end{itemize}
 
 \subsection{Lớp IoT Gateway}
 \label{subsec:lop-iot-gateway}
