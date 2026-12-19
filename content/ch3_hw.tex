@@ -151,7 +151,7 @@ Firmware trên \texttt{outdoor\_node} (\texttt{outdoor-01}, chạy trên YoloUNO
 \end{itemize}
 
 
-\subsection{ESP32 Gateway -- \texttt{EspNow\_node} (T06) và Webserver local (T07 nếu có)}
+\subsection{ESP32 Gateway -- \texttt{EspNow\_node} (T06)}
 \writeguide{
 Trình bày bảng ánh xạ \texttt{node\_id} $\leftrightarrow$ địa chỉ MAC, bộ lọc gói trùng \texttt{sequence}, chuyển đổi từ struct nhị phân ESP-NOW sang JSON Lines qua Serial (tách biệt log debug để không làm hỏng luồng JSON), và cơ chế tiếp nhận OTA chunk (T14 phía firmware).
 }
@@ -197,9 +197,6 @@ Do tầng ESP-NOW và cơ chế gửi lại phía node có thể phát sinh bả
     \item \textbf{Truyền và ghi từng phân đoạn (\texttt{OTA\_CHUNK}):} Với mỗi chunk nhận được, firmware kiểm tra chỉ số thứ tự (\texttt{chunk\_index}) và tính toàn vẹn dữ liệu; nếu hợp lệ thì ghi tuần tự vào Flash qua \texttt{Update.write()} và trả về tín hiệu xác nhận (\texttt{ACK}) để bên gửi chuyển sang chunk kế tiếp. Trường hợp sai thứ tự, lỗi checksum hoặc quá thời gian chờ, firmware gửi yêu cầu truyền lại (\texttt{NACK}) hoặc hủy phiên an toàn.
     \item \textbf{Hoàn tất và khôi phục an toàn (\texttt{OTA\_END}):} Khi đủ tổng số chunk, firmware kiểm tra tổng thể ảnh nạp và gọi \texttt{Update.end(true)} để chuyển con trỏ khởi động sang phân vùng mới rồi khởi động lại. Nếu quá trình bị gián đoạn giữa chừng (như timeout hoặc mất kết nối), lệnh \texttt{Update.abort()} được gọi và thiết bị tiếp tục khởi chạy bằng phân vùng firmware ổn định cũ, đảm bảo không làm hỏng (\emph{brick}) thiết bị.
 \end{enumerate}
-
-\textbf{Webserver cục bộ (T07 -- tùy chọn):}
-Trong trường hợp kích hoạt mô-đun Webserver cục bộ trên ESP32 Gateway (qua giao diện cấu hình Wi-Fi STA/AP hoặc cờ biên dịch riêng), thiết bị cung cấp một trang web nhẹ phục vụ kiểm tra trạng thái kết nối các node, xem nhanh giá trị cảm biến mới nhất và hỗ trợ tải tệp firmware cục bộ phục vụ bảo trì tại hiện trường. Khi chạy ở chế độ vận hành chính cùng ESP-NOW, việc cấu hình Webserver cần đồng bộ kênh Wi-Fi cố định với kênh ESP-NOW để tránh suy giảm tỷ lệ nhận gói vô tuyến.
 
 \section{Truyền thông giữa các thiết bị (T06)}
 
