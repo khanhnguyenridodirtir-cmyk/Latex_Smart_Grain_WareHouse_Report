@@ -32,7 +32,7 @@ F07 & Đồng bộ telemetry, thuộc tính thiết bị và phân phối lệnh
 \hline
 F08 & Dashboard giám sát từ xa, RuleChain xử lý ngưỡng và gửi cảnh báo (Notification) trên CoreIoT. & Hoàn thành & Cập nhật trạng thái thiết bị, cảnh báo ngưỡng an toàn trực tuyến. \\
 \hline
-F09 & Cập nhật firmware từ xa (OTA) từ CoreIoT qua \texttt{PC\_GateWay} và \texttt{EspNow\_node} tới node đích. & Hoàn thành & Truyền theo từng khối \texttt{180--192~byte/chunk} theo cơ chế \textit{Stop-and-Wait}. \\
+F09 & Cập nhật firmware từ xa (OTA) từ CoreIoT qua \texttt{PC\_GateWay} và \texttt{EspNow\_node} tới node đích. & Hoàn thành & Truyền theo từng khối \texttt{192~byte/chunk} theo cơ chế \textit{Stop-and-Wait}. \\
 \hline
 F10 & Nâng cấp nhận/chuyển tiếp ESP-NOW theo mô hình \textit{Producer--Consumer}. & Chưa hoàn thành & Dự kiến triển khai bằng FreeRTOS queue khi mở rộng số lượng node. \\
 \hline
@@ -46,7 +46,6 @@ Bên cạnh các kết quả đạt được, hệ thống hiện tại vẫn c�
 \begin{itemize}[leftmargin=*,nosep]
     \item \textbf{Chưa hoàn thành tính năng mở rộng \texttt{F10} (Producer--Consumer trên \texttt{EspNow\_node}):} Hiện tại bộ thu phát trung gian ESP32 DevKit V1 mới xử lý gói tin qua khe đệm đơn và chuyển tiếp tuần tự, chưa hiện thực hoàn chỉnh mô hình hàng đợi đa luồng \textit{Producer--Consumer} để đọc/ghi liên tục khi mở rộng lên số lượng lớn node cảm biến gửi đồng thời.
     \item \textbf{Tốc độ nạp OTA còn hạn chế do cơ chế \textit{Stop-and-Wait}:} Quá trình truyền firmware qua Serial $\rightarrow$ ESP-NOW hiện gửi từng gói nhỏ (\texttt{192~byte/chunk}) và chờ ACK cho mỗi gói, giúp đảm bảo toàn vẹn nhưng làm tổng thời gian cập nhật kéo dài hơn so với cơ chế truyền nhiều gói liên tiếp.
-    \item \textbf{Tốc độ nạp OTA còn hạn chế do cơ chế \textit{Stop-and-Wait}:} Quá trình truyền firmware qua Serial $\rightarrow$ ESP-NOW hiện gửi từng gói nhỏ (\texttt{180--192~byte/chunk}) và chờ ACK cho mỗi gói, giúp đảm bảo toàn vẹn nhưng làm tổng thời gian cập nhật kéo dài hơn so với cơ chế truyền nhiều gói liên tiếp.
     \item \textbf{Chưa đồng bộ đẩy bù (\textit{backfill}) dữ liệu ngoại tuyến lên CoreIoT:} Hiện tại khi mất Internet, \texttt{PC\_GateWay} lưu đầy đủ các bản ghi phát sinh vào SQLite (\texttt{granary.db}) để không mất lịch sử tại biên và tự kết nối lại MQTT khi có mạng, nhưng chưa có hàng đợi đẩy bù tự động các bản ghi cũ kèm dấu thời gian gốc lên Cloud.
     \item \textbf{Chưa bật mã hóa bảo mật ở tầng ESP-NOW:} Các gói tin nhị phân ESP-NOW hiện mới dừng ở mức kiểm tra định dạng (\texttt{MAGIC}) và \texttt{XOR checksum} để phát hiện lỗi truyền, chưa kích hoạt cơ chế mã hóa khóa (PMK/LMK) của ESP-NOW nên chưa chống được nguy cơ nghe lén hoặc giả mạo gói tin trong môi trường thực tế.
     \item \textbf{Dữ liệu huấn luyện Edge AI là dữ liệu tổng hợp:} Mô hình Random Forest được huấn luyện từ 8.000 mẫu sinh theo công thức vật lý ASAE/IRRI do hạn chế thời gian của đồ án, chưa được hiệu chỉnh trực tiếp trên chuỗi dữ liệu đo dài ngày từ các loại hạt và điều kiện kho thực tế.

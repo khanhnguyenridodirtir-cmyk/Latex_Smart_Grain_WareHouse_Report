@@ -7,7 +7,7 @@ Phần mềm \texttt{PC\_GateWay} được tổ chức theo kiến trúc mô-đu
 
 \subsubsection*{1. Nhóm Giao tiếp, Tiền xử lý và Lưu trữ biên}
 \begin{itemize}[leftmargin=*,nosep]
-    \item \textbf{\texttt{communication/}:} Gồm \texttt{serial\_client.py} đảm nhiệm đóng/mở cổng COM (115200~baud), đọc và ghi bản tin dạng JSON Lines theo luồng riêng để không gây nghẽn pipeline xử lý.
+    \item \textbf{\texttt{communication/}:} Gồm \texttt{serial\_client.py} (\texttt{SerialPC}) dùng thư viện \texttt{pyserial} đóng/mở cổng COM (\texttt{COM3}, 115200~baud, \texttt{timeout = 1~s}), đọc/ghi đồng bộ bản tin JSON Lines giới hạn \texttt{MAX\_LINE\_SIZE = 1024~byte}; chiều nhận kiểm tra ký tự kết thúc \texttt{\textbackslash n} và giải mã UTF-8 nghiêm ngặt, chiều gửi chặn gói vượt ngưỡng hoặc chứa ký tự xuống dòng nội bộ.
     \item \textbf{\texttt{processing/}:} Gồm 5 thành phần con theo chuỗi xử lý tuần tự: \texttt{decoder.py} (giải mã chuỗi JSON), \texttt{validator.py} (kiểm tra schema và phiên bản giao thức), \texttt{normalizer.py} (chuẩn hóa dữ liệu), \texttt{deduplicator.py} (khử bản tin trùng lặp) và \texttt{mapper.py} (ánh xạ sang cấu trúc đối tượng chuẩn).
     \item \textbf{\texttt{storage/}:} Gồm \texttt{database.py} (khởi tạo kết nối và bảng SQLite tại \texttt{data/granary.db}), \texttt{telemetry\_repository.py} (lưu và truy vấn lịch sử cảm biến) và \texttt{command\_repository.py} (lưu nhật ký lệnh điều khiển và bản tin ACK).
     \item \textbf{\texttt{models/}:} Gồm \texttt{base.py}, \texttt{telemetry.py}, \texttt{command.py}, \texttt{response.py} và \texttt{ai\_result.py}, định nghĩa các mô hình dữ liệu chuẩn hóa (Pydantic) dùng chung cho toàn bộ hệ thống.
@@ -16,14 +16,13 @@ Phần mềm \texttt{PC\_GateWay} được tổ chức theo kiến trúc mô-đu
 \subsubsection*{2. Nhóm Điều phối lõi và Cấu hình}
 \begin{itemize}[leftmargin=*,nosep]
     \item \textbf{\texttt{core/}:} Chứa các thành phần điều hành trung tâm gồm \texttt{pipeline.py} (điều phối luồng gói tin vào), \texttt{dispatcher.py} (bus sự kiện nội bộ giúp tách rời các module), \texttt{command\_manager.py} (quản lý hàng đợi lệnh, retry và đối chiếu ACK), \texttt{dataflow\_traffic.py} (trọng tài phân quyền \texttt{AUTO}/\texttt{MANUAL} giữa AI và người dùng), \texttt{health\_monitor.py} (giám sát trạng thái \texttt{ONLINE}/\texttt{OFFLINE} của các node) và \texttt{hooks.py} (điểm mở rộng pipeline).
-    \item \textbf{\texttt{config/}:} Gồm \texttt{setting.py} đọc các biến môi trường từ tệp \texttt{.env} (cổng Serial, địa chỉ và Access Token CoreIoT, các topic MQTT, cấu hình OTA và ngưỡng retry).
+    \item \textbf{\texttt{config/}:} Gồm \texttt{setting.py} nạp biến môi trường từ \texttt{.env} (cổng Serial, máy chủ \texttt{app.coreiot.io:1883}, Access Token, các topic MQTT \texttt{v1/gateway/*} và \texttt{v1/devices/me/rpc/*}, \texttt{DATABASE\_PATH = data/granary.db}, \texttt{PROTOCOL\_VERSION = 1}), cấu hình gửi lại lệnh (\texttt{max\_retries = 3}, \texttt{ttl\_seconds = 5}) và cấu hình OTA (\texttt{chunk\_size = 192}, \texttt{ack\_timeout\_s = 5}, \texttt{begin\_timeout\_s = 10}).
 \end{itemize}
 
 \subsubsection*{3. Nhóm Trí tuệ nhân tạo tại biên và Quản lý OTA}
 \begin{itemize}[leftmargin=*,nosep]
     \item \textbf{\texttt{ai/}:} Gồm \texttt{feature\_extractor.py} (tính độ ẩm cân bằng EMC, điểm sương, độ ẩm tuyệt đối và trích xuất vector đặc trưng), \texttt{predictor.py} (nạp mô hình \texttt{mold\_classifier.pkl}, \texttt{ssl\_regressor.pkl} để suy luận nguy cơ nấm mốc và số ngày bảo quản an toàn), \texttt{controller.py} (kết hợp luật bảo vệ an toàn để ra quyết định bật/tắt quạt) và \texttt{state\_cache.py} (lưu trạng thái tức thời của các node và chế độ giả lập AI).
-    \item \textbf{\texttt{ota/}:} Gồm \texttt{ota\_manager.py} quản lý quy trình nạp firmware \texttt{.bin} không chặn (từ file cục bộ, URL hoặc base64), phân mảnh gói tin (192~byte/chunk) và truyền theo cơ chế \textit{Stop-and-Wait} qua Serial xuống ESP32 Gateway.
-    \item \textbf{\texttt{ota/}:} Gồm \texttt{ota\_manager.py} quản lý quy trình nạp firmware \texttt{.bin} không chặn (từ file cục bộ, URL hoặc base64), phân mảnh gói tin (180--192~byte/chunk) và truyền theo cơ chế \textit{Stop-and-Wait} qua Serial xuống ESP32 Gateway.
+    \item \textbf{\texttt{ota/}:} Gồm \texttt{ota\_manager.py} điều phối quy trình nạp firmware \texttt{.bin} không chặn từ tệp cục bộ hoặc URL (\texttt{http/https}), phân mảnh \textbf{192~byte/chunk} (mã hóa Base64 khi truyền JSON Lines) và gửi theo cơ chế \textit{Stop-and-Wait} qua \texttt{CommandManager} xuống ESP32 Gateway.
 \end{itemize}
 
 \subsubsection*{4. Nhóm Giao diện cục bộ và Đồng bộ Đám mây}
@@ -38,12 +37,12 @@ Phần mềm \texttt{PC\_GateWay} được tổ chức theo kiến trúc mô-đu
 
 \subsubsection*{1. Luồng xử lý dữ liệu chiều lên (Telemetry và ACK)}
 \begin{enumerate}[leftmargin=*,nosep]
-    \item \textbf{Tiếp nhận tại cổng nối tiếp (\texttt{SerialPC}):} Luồng đọc nền liên tục thu nhận từng dòng JSON Lines từ \texttt{EspNow\_node} (115200~baud), bỏ qua dòng trống hoặc bản tin log nhiễu.
+    \item \textbf{Tiếp nhận tại cổng nối tiếp (\texttt{SerialPC}):} Vòng lặp chính trong \texttt{main.py} gọi đồng bộ \texttt{serial\_client.receive()} để đọc từng dòng JSON Lines từ \texttt{EspNow\_node} (115200~baud, tối đa 1024~byte/dòng), loại bỏ dòng trống, gói thiếu ký tự \texttt{\textbackslash n} hoặc lỗi mã hóa UTF-8.
     \item \textbf{Chuỗi tiền xử lý (\texttt{Pipeline}):} Mỗi chuỗi JSON đi qua 5 bước tuần tự: giải mã (\texttt{Decoder}) $\rightarrow$ kiểm tra schema và phiên bản (\texttt{Validator}) $\rightarrow$ chuẩn hóa dữ liệu (\texttt{Normalizer}) $\rightarrow$ lọc trùng lặp theo \texttt{node\_id} và \texttt{sequence} (\texttt{Deduplicator}) $\rightarrow$ ánh xạ sang đối tượng \texttt{GrainTelemetry}, \texttt{OutdoorTelemetry} hoặc \texttt{CommandAck} (\texttt{Mapper}).
     \item \textbf{Lưu trữ đệm và phát sự kiện:} Dữ liệu telemetry hợp lệ được ghi vào SQLite (\texttt{TelemetryRepository} tại \texttt{data/granary.db}) để làm bộ đệm chống mất dữ liệu khi rớt mạng. Sau đó, \texttt{Dispatcher} phát sự kiện để bốn khối xử lý song song:
     \begin{itemize}[leftmargin=*,nosep]
         \item \texttt{HealthMonitor}: cập nhật thời điểm nhận tin cuối để đánh dấu trạng thái \texttt{ONLINE}/\texttt{OFFLINE} của từng node.
-        \item \texttt{AIController}: cập nhật bộ nhớ đệm trạng thái, suy luận mức rủi ro nấm mốc, số ngày bảo quản an toàn và kích hoạt cảnh báo \texttt{alert.set} khi mức rủi ro thay đổi.
+        \item \texttt{AIController}: cập nhật bộ nhớ đệm trạng thái, suy luận mức rủi ro nấm mốc, số ngày bảo quản an toàn và phát sự kiện \texttt{ai\_evaluated} để hàm lắng nghe trong \texttt{main.py} gửi trực tiếp lệnh cảnh báo \texttt{alert.set} qua \texttt{CommandManager} tới \texttt{gateway} khi mức rủi ro thay đổi.
         \item \texttt{Dashboard\_CUC}: đẩy dữ liệu đo và kết quả AI qua WebSocket lên giao diện Local Dashboard theo thời gian thực.
         \item \texttt{CoreIoT\_CUC}: đóng gói payload theo chuẩn \texttt{v1/gateway/telemetry} và gửi lên nền tảng CoreIoT khi có kết nối Internet.
     \end{itemize}
@@ -53,8 +52,7 @@ Phần mềm \texttt{PC\_GateWay} được tổ chức theo kiến trúc mô-đu
 \begin{enumerate}[leftmargin=*,nosep]
     \item \textbf{Nguồn phát lệnh và phân quyền (\texttt{DataflowTraffic}):} Lệnh điều khiển quạt có thể xuất phát từ \texttt{AIController} (khi ở chế độ \texttt{AUTO}), thao tác trên Local Web (\texttt{Dashboard\_CUC}) hoặc lệnh RPC từ đám mây (\texttt{CoreIoT\_CUC}). Khi người dùng can thiệp thủ công, \texttt{DataflowTraffic} chuyển hệ thống sang chế độ \texttt{MANUAL} kèm bộ đếm ngược và tự động trả về \texttt{AUTO} khi hết thời gian giữ.
     \item \textbf{Điều phối và đảm bảo tin cậy (\texttt{CommandManager}):} Các lệnh hợp lệ được ghi nhật ký vào SQLite (\texttt{CommandRepository}), chuyển qua \texttt{SerialPC} xuống \texttt{EspNow\_node}, đồng thời theo dõi phản hồi \texttt{CommandAck} từ luồng lên để tự động gửi lại (\textit{retry}) nếu quá thời gian chờ.
-    \item \textbf{Luồng nạp firmware (\texttt{OTAManager}):} Đọc tệp \texttt{.bin}, phân mảnh 192~byte/chunk và phát lần lượt theo cơ chế \textit{Stop-and-Wait} qua \texttt{SerialPC}, đồng thời cập nhật tiến độ (\texttt{ota\_progress}, \texttt{ota\_state}) lên cả Local Dashboard và CoreIoT.
-    \item \textbf{Luồng nạp firmware (\texttt{OTAManager}):} Đọc tệp \texttt{.bin}, phân mảnh 180--192~byte/chunk và phát lần lượt theo cơ chế \textit{Stop-and-Wait} qua \texttt{SerialPC}, đồng thời cập nhật tiến độ (\texttt{ota\_progress}, \texttt{ota\_state}) lên cả Local Dashboard và CoreIoT.
+    \item \textbf{Luồng nạp firmware (\texttt{OTAManager}):} Đọc tệp \texttt{.bin}, kiểm tra byte \texttt{0xE9}, tính mã băm MD5, cắt mảnh \textbf{192~byte/chunk} (mã hóa Base64) và phát tuần tự qua \texttt{CommandManager} $\rightarrow$ \texttt{SerialPC} theo cơ chế \textit{Stop-and-Wait}, đồng thời chờ sự kiện \texttt{command\_ack\_received} từ \texttt{Dispatcher} để gửi mảnh kế tiếp và cập nhật tiến độ lên Local Dashboard / CoreIoT.
 \end{enumerate}
 
 \vspace{0.35cm}
@@ -100,11 +98,11 @@ Phần mềm \texttt{PC\_GateWay} được tổ chức theo kiến trúc mô-đu
         up/.style={->, thick, draw=hcmutblue!85!black},
         down/.style={->, thick, dashed, draw=red!75!black}
     ]
-        % Top row: Uplink
-        \node[box] (serial) at (-7.2, 0) {\textbf{SerialPC}\\{\tiny JSON Lines (115200)}};
+        % Uplink row
+        \node[box] (serial) at (-7.2, 0) {\textbf{SerialPC}\\{\tiny JSON Lines (115200, max 1024B)}};
         \node[box] (pipe) at (-3.2, 0) {\textbf{Pipeline}\\{\tiny Decode $\rightarrow$ Validate $\rightarrow$}\\{\tiny Normalize $\rightarrow$ Dedup $\rightarrow$ Map}};
         \node[corebox] (disp) at (1.0, 0) {\textbf{Dispatcher}\\{\tiny Event Bus nội bộ}};
-        \node[dbbox] (db) at (-3.2, 2.0) {\textbf{SQLite (\texttt{granary.db})}\\{\tiny Lưu đệm Telemetry \& Lệnh}};
+        \node[dbbox] (db) at (-3.2, 2.0) {\textbf{SQLite (\texttt{granary.db})}\\{\tiny Lưu Telemetry \& Lệnh}};
 
         % Right column: Subscribers
         \node[box] (health) at (5.6, 2.25) {\textbf{HealthMonitor}\\{\tiny Trạng thái ONLINE/OFFLINE}};
@@ -112,39 +110,43 @@ Phần mềm \texttt{PC\_GateWay} được tổ chức theo kiến trúc mô-đu
         \node[box] (dash) at (5.6, -0.75) {\textbf{Dashboard\_CUC}\\{\tiny Local Web (WebSocket)}};
         \node[box] (cloud) at (5.6, -2.25) {\textbf{CoreIoT\_CUC}\\{\tiny MQTT Gateway API}};
 
-        % Bottom row: Downlink
-        \node[corebox] (traffic) at (1.0, -2.8) {\textbf{DataflowTraffic}\\{\tiny Phân quyền AUTO / MANUAL}};
-        \node[corebox] (cmd) at (-3.2, -2.8) {\textbf{CommandManager}\\{\tiny Hàng đợi, Retry \& ACK}};
-        \node[box] (ota) at (1.0, -4.5) {\textbf{OTAManager}\\{\tiny Chia mảnh 192B (Stop-and-Wait)}};
+        % Downlink & OTA
+        \node[corebox] (cmd) at (-3.2, -2.6) {\textbf{CommandManager}\\{\tiny Retry $\times$3, TTL 5s \& ACK}};
+        \node[corebox] (traffic) at (1.0, -2.6) {\textbf{DataflowTraffic}\\{\tiny Phân quyền AUTO / MANUAL}};
+        \node[box] (ota) at (-3.2, -4.5) {\textbf{OTAManager}\\{\tiny 192B/chunk, Stop-and-Wait}};
 
         % Uplink arrows
         \draw[up] (serial.east) -- (pipe.west);
         \draw[up] (pipe.north) -- (db.south);
         \draw[up] (pipe.east) -- (disp.west);
-        \draw[up] (disp.east) -- ++(0.7,0) |- (health.west);
-        \draw[up] (disp.east) -- ++(0.7,0) |- (ai.west);
-        \draw[up] (disp.east) -- ++(0.7,0) |- (dash.west);
-        \draw[up] (disp.east) -- ++(0.7,0) |- (cloud.west);
-        % ACK feedback from Pipeline to CommandManager
-        \draw[up] (pipe.south) -- node[left, font=\tiny] {CommandAck} (cmd.north);
+        \draw[up] (disp.east) -- ++(0.65,0) |- (health.west);
+        \draw[up] (disp.east) -- ++(0.65,0) |- ([yshift=6pt]ai.west);
+        \draw[up] (disp.east) -- ++(0.65,0) |- ([yshift=6pt]dash.west);
+        \draw[up] (disp.east) -- ++(0.65,0) |- ([yshift=6pt]cloud.west);
 
-        % Downlink arrows
-        \draw[down] (ai.south west) -- ++(-0.35,0) |- ([yshift=6pt]traffic.east);
-        \draw[down] (dash.west) -- ++(-0.5,0) |- (traffic.east);
-        \draw[down] (cloud.west) -- ++(-0.5,0) |- ([yshift=-6pt]traffic.east);
+        % command_ack_received routed via Dispatcher to CommandManager & OTAManager
+        \draw[up] (disp.south) -- (1.0, -1.35) -- node[above, font=\tiny] {\texttt{command\_ack\_received}} (-3.2, -1.35) -- (cmd.north);
+        \draw[up] (-1.1, -1.35) -- (-1.1, -4.5) -- (ota.east);
+
+        % Downlink arrows (3 distinct vertical rails so lines never overlap)
+        \draw[down] ([yshift=-6pt]ai.west) -- (3.95, 0.54) -- (3.95, -2.35) -- ([yshift=7pt]traffic.east);
+        \draw[down] ([yshift=-6pt]dash.west) -- (3.75, -0.96) -- (3.75, -2.60) -- (traffic.east);
+        \draw[down] ([yshift=-6pt]cloud.west) -- (3.55, -2.46) -- (3.55, -2.85) -- ([yshift=-7pt]traffic.east);
+
         \draw[down] (traffic.west) -- (cmd.east);
-        \draw[down] (cmd.west) -| ([xshift=-6pt]serial.south);
-        \draw[down] (ota.west) -| ([xshift=6pt]serial.south);
+        \draw[down] (ota.north) -- node[left, font=\tiny] {\texttt{ota.*}} (cmd.south);
+        \draw[down] (cmd.west) -| (serial.south);
 
         % Legend cleanly below all nodes & arrows
-        \node[anchor=west, font=\scriptsize] at (-7.2, -5.6) (l1) {};
-        \draw[up] (l1.east) -- ++(0.9,0) node[right, font=\scriptsize, text=black] {Luồng dữ liệu chiều lên (Telemetry / ACK)};
-        \draw[down] ([xshift=7.8cm]l1.east) -- ++(0.9,0) node[right, font=\scriptsize, text=black] {Luồng lệnh điều khiển chiều xuống (Command / OTA)};
+        \node[anchor=west, font=\scriptsize] at (-7.2, -5.65) (l1) {};
+        \draw[up] (l1.east) -- ++(0.9,0) node[right, font=\scriptsize, text=black] {Luồng dữ liệu \& sự kiện chiều lên (Telemetry / ACK)};
+        \draw[down] ([xshift=8.0cm]l1.east) -- ++(0.9,0) node[right, font=\scriptsize, text=black] {Luồng lệnh điều khiển chiều xuống (Command / OTA)};
     \end{tikzpicture}%
     }
     \caption{Sơ đồ liên kết mô-đun và luồng xử lý dữ liệu bên trong \texttt{PC\_GateWay}}
     \label{fig:pc-gateway-dataflow}
 \end{figure}
+
 \subsection{Giao diện Dashboard cục bộ}
 \label{subsec:giao-dien-dashboard-cuc-bo}
 
