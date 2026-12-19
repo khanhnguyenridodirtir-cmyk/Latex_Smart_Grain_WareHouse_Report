@@ -20,14 +20,16 @@ Cấu hình hệ thống trong quá trình thử nghiệm gồm:
     \item \textbf{Kết nối Cloud và công cụ đo:} \texttt{PC\_GateWay} kết nối tới nền tảng CoreIoT qua giao thức MQTT trên đường truyền Internet; các kịch bản kiểm thử độ ổn định, mất mạng và suy luận AI được ghi nhận tự động thông qua công cụ \texttt{scripts/test\_runner.py}.
 \end{itemize}
 
+\noindent\textit{Lưu ý về phạm vi thiết bị đo:} Trong các kịch bản đo cường độ cao ở Chương~4 (Test~1, Test~4, Test~5), nhóm tập trung đo kiểm trên nút đặc trưng \texttt{grain-01} (nút tích hợp đầy đủ ba cảm biến nội kho, cơ cấu chấp hành quạt và cơ chế nhận OTA). Do giới hạn số lượng bo mạch mượn tạm trong quá trình thử nghiệm kéo dài, nút \texttt{outdoor-01} không luôn được cấp nguồn song song trong mọi phiên đo (nên \texttt{HealthMonitor} ghi nhận \texttt{outdoor-01 -> OFFLINE}); chức năng đọc cảm biến nhiệt--ẩm ngoài trời \texttt{ODR1} qua Modbus RS485 của \texttt{outdoor-01} đã được kiểm chứng độc lập trong minh chứng \texttt{T02}.
+
 \subsection{Các kịch bản kiểm thử}
 \label{subsec:cac-kich-ban-kiem-thu}
 \begin{itemize}[leftmargin=*,nosep]
     \item \textbf{Test 1 -- Truyền thông ESP-NOW, lọc trùng và cơ chế ACK (\texttt{TV1}):} Đo tỉ lệ mất gói telemetry, gói trùng và lỗi JSON qua Serial ở 6 mốc khoảng cách từ 6,83~m đến 32,41~m (bao gồm trường hợp có và không có vật cản tường dày); đồng thời đo tỉ lệ thành công và độ trễ phản hồi \texttt{CommandAck} (bao gồm cơ chế retry) ở 5 mốc khoảng cách từ 5,2~m đến 30~m ($N=30$ lần gửi/mốc).
     \item \textbf{Test 2 -- Vận hành khi mất Internet và lưu đệm biên (\texttt{TV2}):} Ngắt kết nối Internet trên PC Gateway 3 lần liên tiếp (mỗi lần khoảng 30~giây trong phiên chạy 257,09~giây) khi hệ thống đang nhận telemetry thật; kiểm tra số gói lưu đệm vào SQLite (\texttt{granary.db}), cơ chế giám sát trạng thái node và thời gian tự kết nối lại MQTT.
     \item \textbf{Test 3 -- Suy luận Edge AI, bảo vệ quá nhiệt và phân quyền (\texttt{TV2}):} Đo thời gian suy luận trên PC ($N=50$ lần) và chạy kịch bản giả lập đầu vào có kiểm soát (\texttt{test\_runner.py --mode ai --dry-run}) để kiểm chứng 5 tình huống quyết định quạt (\texttt{SAFE}, \texttt{DANGER} ngoài trời khô, khóa ẩm khi ngoài trời ẩm hơn, xả nhiệt khẩn cấp $\ge 40^\circ\text{C}$, chế độ \texttt{MANUAL} nhường quyền) kết hợp với phần thực thi bật/tắt quạt thật đã kiểm chứng.
-    \item \textbf{Test 4 -- Độ trễ đầu--cuối, đồng bộ hai chiều và cảnh báo CoreIoT (\texttt{TV2 \& TV3}):} \todo{Đo độ trễ cảm biến $\rightarrow$ CoreIoT ($N=30$), độ trễ lệnh RPC $\rightarrow$ Quạt + đồng bộ Local Dashboard ($N=20$), kiểm tra RuleChain và Notification.}
-    \item \textbf{Test 5 -- Cập nhật Firmware OTA đa chặng (\texttt{TV1 \& TV3}):} \todo{Thực hiện nạp \texttt{.bin} từ CoreIoT $\rightarrow$ \texttt{PC\_GateWay} $\rightarrow$ \texttt{EspNow\_node} $\rightarrow$ node đích (3 lần), đo thời gian hoàn tất và kiểm tra phiên bản mới.}
+    \item \textbf{Test 4 -- Độ trễ đầu--cuối hai chiều qua CoreIoT và cảnh báo (\texttt{TV2 \& TV3}):} Đo thời gian truyền telemetry từ \texttt{PC\_GateWay} tới \texttt{app.coreiot.io} (nhận \texttt{PUBACK}, $N=58$ mẫu) và độ trễ điều khiển lệnh RPC từ CoreIoT xuống quạt trên \texttt{grain-01} ($N=21$ lệnh, đo đến khi nhận \texttt{command\_ack} kèm thời gian khứ hồi chặng cục bộ \texttt{Gateway <-> Node}), đồng thời kiểm chứng RuleChain và Notification.
+    \item \textbf{Test 5 -- Cập nhật Firmware OTA đa chặng (\texttt{TV1 \& TV3}):} Thực hiện nạp tệp \texttt{.bin} qua chuỗi \texttt{CoreIoT -> PC\_GateWay -> EspNow\_node -> grain\_node} (cơ chế Stop-and-Wait, 180--192~byte/mảnh) lặp lại $N=30$ lần liên tục để đo tỉ lệ thành công, thời gian hoàn tất (s) và tốc độ truyền trung bình (chunk/s).
 \end{itemize}
 
 \section{Kết quả đo đạc}
@@ -46,9 +48,9 @@ Cấu hình hệ thống trong quá trình thử nghiệm gồm:
 \hline
 \textbf{STT} & \textbf{Chỉ số đo} & \textbf{Số lần} & \textbf{TB} & \textbf{Min / Max} & \textbf{Mục tiêu} \\
 \hline
-1 & Độ trễ cảm biến $\rightarrow$ Dashboard CoreIOT (ms) & \todo{30} & \todo{...} & \todo{... / ...} & $< 2000$ \\
+1 & Độ trễ Telemetry \texttt{PC\_GateWay} $\rightarrow$ CoreIoT \texttt{PUBACK} (ms) & 58 & 81,28 & 46,00 / 422,00 & $< 2000$ \\
 \hline
-2 & Độ trễ lệnh điều khiển Dashboard $\rightarrow$ Quạt (ms) & \todo{20} & \todo{...} & \todo{... / ...} & $< 1500$ \\
+2 & Độ trễ lệnh RPC CoreIoT $\rightarrow$ Quạt \texttt{ACK} (ms) & 21 & 152,57 & 31,00 / 766,00 & $< 1500$ \\
 \hline
 3 & Tỉ lệ mất gói ESP-NOW ($\le 13\text{ m}$ / $28{,}2\text{ m}$ / $32{,}4\text{ m}$) (\%) & 240 gói & 0\% / 5\% / 63,3\% & 0\% / 63,3\% & $< 2\%$ ($\le 15\text{ m}$) \\
 \hline
@@ -58,7 +60,7 @@ Cấu hình hệ thống trong quá trình thử nghiệm gồm:
 \hline
 6 & Tỉ lệ dữ liệu lưu đệm thành công tại biên khi mất mạng (\%) & 3 lần (14 gói) & 100\% & -- & $100\%$ \\
 \hline
-7 & Thời gian cập nhật firmware OTA cho node (s) & \todo{3} & \todo{...} & \todo{... / ...} & $< 300$ \\
+7 & Thời gian cập nhật firmware OTA cho node (s) & 30 (29 OK) & 242,72 & 239 / 245 & $< 300$ \\
 \hline
 \end{tabularx}
 \end{table}
@@ -66,11 +68,11 @@ Cấu hình hệ thống trong quá trình thử nghiệm gồm:
 \subsection{Chi tiết kết quả theo từng kịch bản kiểm thử}
 \label{subsec:chi-tiet-ket-qua-theo-tung-kich-ban}
 \begin{itemize}[leftmargin=*,nosep]
-    \item \textbf{Kết quả Test 1 (Truyền thông ESP-NOW \& cơ chế ACK):} Tổng hợp 240 gói telemetry qua 6 mốc khoảng cách (Bảng~\ref{tab:ket-qua-test1-loss}) cho thấy trong phạm vi $\le 13{,}02\text{ m}$ không vật cản, hệ thống đạt tỉ lệ nhận hợp lệ \textbf{100\%} (0\% mất gói, 0 gói trùng, 0 gói JSON lỗi). Khi tăng lên 28,21~m và 30,20~m không vật cản, tỉ lệ mất gói lần lượt là 5,00\% và 15,00\%; ở 32,41~m tăng lên 63,33\%, và khi xuyên qua 2 lớp tường dày tại 21,30~m mất gói là 36,67\%. Đối với luồng lệnh điều khiển \texttt{CommandAck} (Bảng~\ref{tab:ket-qua-test1-ack}), ở 5,2~m và 12,4~m tỉ lệ ACK đạt \textbf{100\% ngay lần gửi đầu tiên} với độ trễ trung bình 36,37~ms và 134,31~ms; ở 28,8~m không vật cản, cơ chế gửi lại (retry) giúp nâng tỉ lệ thành công từ 80,00\% lên \textbf{90,00\%}; còn khi có nhiều vật cản dày (21,3~m qua 3 bức tường và 30~m có vật cản), tỉ lệ ACK giảm xuống 43,33\% và 26,67\%. Thực nghiệm cũng ghi nhận sự bất đối xứng ở cự ly biên: trên mạch \textbf{YoloUNO}, từ 32~m trở lên tuy đường truyền không còn ổn định nhưng ở tầm 35~m vẫn có thể gửi được gói telemetry về tới Gateway; ngược lại, đối với module \textbf{ESP32 DevKit V1} đóng vai trò phát lệnh chiều xuống, khi vượt quá tầm 30~m thì gần như không ghi nhận nút \texttt{grain-01} thực thi hành vi bật quạt.
+    \item \textbf{Kết quả Test 1 (Truyền thông ESP-NOW \& cơ chế ACK):} Tổng hợp 240 gói telemetry qua 6 mốc khoảng cách (Bảng~\ref{tab:ket-qua-test1-loss}, Hình~\ref{fig:chart-test1-espnow}a) cho thấy trong phạm vi $\le 13{,}02\text{ m}$ không vật cản, hệ thống đạt tỉ lệ nhận hợp lệ \textbf{100\%} (0\% mất gói, 0 gói trùng, 0 gói JSON lỗi). Khi tăng lên 28,21~m và 30,20~m không vật cản, tỉ lệ mất gói lần lượt là 5,00\% và 15,00\%; ở 32,41~m tăng lên 63,33\%, và khi xuyên qua 2 lớp tường dày tại 21,30~m mất gói là 36,67\%. Đối với luồng lệnh điều khiển \texttt{CommandAck} (Bảng~\ref{tab:ket-qua-test1-ack}, Hình~\ref{fig:chart-test1-espnow}b), ở 5,2~m và 12,4~m tỉ lệ ACK đạt \textbf{100\% ngay lần gửi đầu tiên} với độ trễ trung bình 36,37~ms và 134,31~ms; ở 28,8~m không vật cản, cơ chế gửi lại (retry) giúp nâng tỉ lệ thành công từ 80,00\% lên \textbf{90,00\%}; còn khi có nhiều vật cản dày (21,3~m qua 3 bức tường và 30~m có vật cản), tỉ lệ ACK giảm xuống 43,33\% và 26,67\%. Thực nghiệm cũng ghi nhận sự bất đối xứng ở cự ly biên: trên mạch \textbf{YoloUNO}, từ 32~m trở lên tuy đường truyền không còn ổn định nhưng ở tầm 35~m vẫn có thể gửi được gói telemetry về tới Gateway; ngược lại, đối với module \textbf{ESP32 DevKit V1} đóng vai trò phát lệnh chiều xuống, khi vượt quá tầm 30~m thì gần như không ghi nhận nút \texttt{grain-01} thực thi hành vi bật quạt.
     \item \textbf{Kết quả Test 2 (Mất Internet \& lưu đệm SQLite):} Trong phiên đo \texttt{MODE: HEALTH} kéo dài 257,09~s (Hình~\ref{fig:test2-health-summary}), hệ thống nhận tổng cộng 46 gói telemetry, ghi nhận 4 lần mất kết nối Cloud (trong đó 3 lần đầu tự động \texttt{RECONNECTED} với thời gian mất mạng lần lượt là 30,25~s, 30,25~s và 30,30~s; trung bình \textbf{30,27~s}; lần thứ 4 xảy ra lúc 14:01:08 ngay trước khi kết thúc phiên đo). Toàn bộ 14 gói telemetry phát sinh trong lúc mất kết nối đều được lưu đệm vào SQLite (\texttt{granary.db}), đồng thời bộ giám sát ghi nhận chính xác 3 lần chuyển trạng thái node (\texttt{outdoor-01 -> OFFLINE}, \texttt{grain-01 -> OFFLINE -> ONLINE}).
     \item \textbf{Kết quả Test 3 (Edge AI \& 5 tình huống quyết định):} Trên tập kiểm thử 1.600 mẫu, mô hình đạt độ chính xác \textbf{99,62\%}; qua 50 lần đo liên tiếp trên PC Gateway, thời gian suy luận trung bình đạt \textbf{41,62~ms} (Min/Max: 30,75 / 81,61~ms, đạt mục tiêu $< 50\text{ ms}$). Để kiểm chứng đầy đủ 5 nhánh logic bảo vệ (bao gồm các ngưỡng cực đoan khó tái tạo tức thời trên môi trường thật), nhóm chạy kịch bản giả lập đầu vào \texttt{test\_runner.py --mode ai --dry-run} (thời gian suy luận trung bình 5 mẫu đầu là 66,60~ms, tối đa 78,65~ms). Kết quả được tổng hợp ở Bảng~\ref{tab:ket-qua-test3-ai}.
-    \item \textbf{Kết quả Test 4 (Độ trễ, đồng bộ 2 chiều \& RuleChain):} \todo{Chèn bảng/biểu đồ độ trễ và ảnh chụp Notification trên CoreIoT.}
-    \item \textbf{Kết quả Test 5 (Cập nhật OTA đa chặng):} \todo{Chèn log tiến độ OTA và kết quả kiểm tra phiên bản firmware mới.}
+    \item \textbf{Kết quả Test 4 (Độ trễ đầu--cuối hai chiều \& RuleChain):} Trong phiên đo \texttt{MODE: E2E} kéo dài 69,14~s trên nút \texttt{grain-01} (Hình~\ref{fig:test4-e2e-summary}), luồng telemetry từ \texttt{PC\_GateWay} lên máy chủ \texttt{app.coreiot.io} (đến khi nhận \texttt{MQTT PUBACK}) qua $N=58$ mẫu đạt trung bình \textbf{81,28~ms} (Min/Max: 46,00 / 422,00~ms). Ở chiều điều khiển, qua $N=21$ lệnh RPC từ CoreIoT xuống quạt trên \texttt{grain-01}, tỉ lệ phản hồi \texttt{command\_ack} thành công đạt \textbf{100,00\%} (21/21 lệnh) với độ trễ trung bình \textbf{152,57~ms} (Min/Max: 31,00 / 766,00~ms), trong đó chặng cục bộ \texttt{Gateway <-> Node} chiếm trung bình \textbf{129,33~ms}. Các cảnh báo RuleChain và Notification cũng được kích hoạt và hiển thị đồng bộ theo thời gian thực (Hình~\ref{fig:coreiot-notification}).
+    \item \textbf{Kết quả Test 5 (Cập nhật OTA đa chặng):} Qua $N=30$ lần đo nạp firmware thực tế liên tục (Bảng~\ref{tab:ket-qua-test5-ota}, Hình~\ref{fig:chart-test5-ota}), hệ thống đạt tỉ lệ thành công \textbf{29/30 lần (96,67\%)}, duy nhất lần thứ 19 gặp lỗi timeout kết nối tại tiến độ 66,06\% (2.479 mảnh sau 167~s). Trên 29 lần nạp thành công (trung bình 3.752,76 mảnh, kích thước 180~byte/mảnh trong giới hạn cấu trúc 192~byte), thời gian hoàn tất trung bình đạt \textbf{242,72~s} (trung vị 243~s, Min/Max: 239 / 245~s, độ lệch chuẩn 1,46~s), đạt tốc độ truyền ổn định \textbf{15,46~chunk/s} và toàn bộ đều đạt mục tiêu $< 300\text{ s}$.
 \end{itemize}
 
 \begin{table}[H]
@@ -123,6 +125,13 @@ Cấu hình hệ thống trong quá trình thử nghiệm gồm:
 
 \begin{figure}[H]
     \centering
+    \includegraphics[width=\textwidth,keepaspectratio]{image/chart_test1_espnow.png}
+    \caption{Biểu đồ tỉ lệ mất gói Telemetry và tỉ lệ phản hồi \texttt{CommandAck} theo khoảng cách và vật cản (Test 1)}
+    \label{fig:chart-test1-espnow}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
     \includegraphics[width=0.92\textwidth,keepaspectratio]{image/test2_information.png}
     \caption{Kết quả đo kiểm chế độ \texttt{MODE: HEALTH} khi mất kết nối Internet và lưu đệm SQLite (Test 2)}
     \label{fig:test2-health-summary}
@@ -151,7 +160,40 @@ Cấu hình hệ thống trong quá trình thử nghiệm gồm:
 \end{tabularx}
 \end{table}
 
-\placeholderfig{Biểu đồ độ trễ đầu-cuối hoặc biểu đồ dữ liệu theo thời gian thực}{Biểu đồ kết quả đo đạc và thử nghiệm hệ thống}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,keepaspectratio]{image/test4_sumary.png}
+    \caption{Kết quả đo kiểm độ trễ đầu--cuối hai chiều chế độ \texttt{MODE: E2E} (Test 4)}
+    \label{fig:test4-e2e-summary}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\caption{Thống kê kết quả 30 lần kiểm thử cập nhật firmware OTA đa chặng (Test 5)}
+\label{tab:ket-qua-test5-ota}
+\begin{tabularx}{\textwidth}{|L|C{2.4cm}|C{2.4cm}|C{2.4cm}|C{2.4cm}|}
+\hline
+\textbf{Chỉ số thống kê (29/30 lần thành công)} & \textbf{Trung bình} & \textbf{Trung vị} & \textbf{Min / Max} & \textbf{Độ lệch chuẩn} \\
+\hline
+Thời gian nạp hoàn tất (s) & 242,72 & 243,00 & 239 / 245 & 1,46 \\
+\hline
+Số mảnh đã truyền (\textit{chunks}) & 3.752,76 & 3.752 & 3.720 / 3.781 & 14,95 \\
+\hline
+Tốc độ truyền trung bình (\textit{chunk/s}) & 15,46 & 15,46 & 15,25 / 15,70 & 0,09 \\
+\hline
+\multicolumn{5}{|L|}{\textit{Ghi chú:} Lần thử số 19 thất bại do ngắt kết nối/timeout tại 66,06\% tiến độ (2.479 mảnh sau 167~s); tỉ lệ thành công chung đạt 96,67\%.} \\
+\hline
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,keepaspectratio]{image/chart_test5_ota.png}
+    \caption{Biểu đồ thời gian hoàn tất cập nhật firmware OTA đa chặng qua 30 lần thử liên tiếp (Test 5)}
+    \label{fig:chart-test5-ota}
+\end{figure}
 
 \section{Đánh giá}
 \label{sec:danh-gia}
@@ -164,7 +206,7 @@ Cấu hình hệ thống trong quá trình thử nghiệm gồm:
     \item \textbf{Độ tin cậy truyền thông cục bộ (Test 1):} Trong phạm vi thử nghiệm gần không vật cản ($\le 13{,}02\text{ m}$), giao thức ESP-NOW đạt tỉ lệ nhận hợp lệ \textbf{100\%} (0\% mất gói, đạt mục tiêu $< 2\%$), phản hồi \texttt{CommandAck} đạt \textbf{100\%} ngay lần gửi đầu tiên (trung bình 36,37--134,31~ms) và \textbf{0\%} gói JSON lỗi qua USB Serial trên toàn bộ 240 gói đo. Ở cự ly 28,8~m không vật cản, cơ chế retry giúp nâng tỉ lệ thành công từ 80\% lên \textbf{90\%}.
     \item \textbf{Khả năng chịu lỗi mất mạng và lưu đệm biên (Test 2):} Khi ngắt Internet 3 lần liên tiếp trong phiên chạy 257,09~s, toàn bộ 14/14 gói telemetry phát sinh lúc mất kết nối Cloud đều được lưu đệm an toàn vào SQLite (\texttt{granary.db}, đạt mục tiêu \textbf{100\%}); hệ thống tự động \texttt{RECONNECTED} sau trung bình \textbf{30,27~s} và phát hiện chính xác trạng thái \texttt{ONLINE}/\texttt{OFFLINE} của từng node.
     \item \textbf{Hiệu năng và độ chính xác Edge AI (Test 3):} Mô hình Random Forest đạt độ chính xác \textbf{99,62\%} trên 1.600 mẫu (vượt mục tiêu $> 90\%$) và thời gian suy luận trung bình \textbf{41,62~ms} qua 50 lần đo liên tiếp (đạt mục tiêu $< 50\text{ ms}$). Tất cả 5/5 kịch bản quyết định (\texttt{SAFE}, \texttt{DANGER} ngoài trời khô, khóa ẩm, xả nhiệt khẩn cấp $\ge 40^\circ\text{C}$, chế độ \texttt{MANUAL}) đều cho đầu ra đúng với thiết kế bảo vệ lương thực.
-    \item \textbf{Tính năng giám sát và điều khiển từ xa (Test 4, Test 5):} Các chức năng Dashboard CoreIoT, RuleChain cảnh báo, điều khiển RPC hai chiều và giao diện nạp OTA đa chặng đã được tích hợp hoàn chỉnh; số liệu định lượng chi tiết cho hai kịch bản cuối sẽ được hoàn thiện bổ sung sau khi chốt lượt đo thực nghiệm.
+    \item \textbf{Hiệu năng đồng bộ Cloud và cập nhật OTA đa chặng (Test 4, Test 5):} Độ trễ gửi telemetry từ \texttt{PC\_GateWay} lên CoreIoT đạt trung bình \textbf{81,28~ms} ($N=58$, đạt $< 2000\text{ ms}$); độ trễ điều khiển RPC từ CoreIoT xuống quạt đạt trung bình \textbf{152,57~ms} với tỉ lệ thành công \textbf{100\%} ($21/21$ lệnh, đạt $< 1500\text{ ms}$). Luồng cập nhật firmware OTA đa chặng đạt tỉ lệ thành công \textbf{96,67\%} ($29/30$ lần) với thời gian nạp trung bình \textbf{242,72~s} (đạt mục tiêu $< 300\text{ s}$).
 \end{itemize}
 
 \subsection{Phân tích sai số và các vấn đề đã khắc phục}
@@ -174,5 +216,5 @@ Trong quá trình đo đạc và tích hợp liên tầng, nhóm ghi nhận mộ
 \begin{itemize}[leftmargin=*,nosep]
     \item \textbf{Suy hao vô tuyến theo khoảng cách, vật cản và bất đối xứng giữa hai dòng mạch:} Từ mốc 28--32~m hoặc khi truyền xuyên qua 2--3 lớp tường dày (21,3~m và 30,0~m), tín hiệu băng tần 2,4~GHz bị suy hao mạnh kết hợp nhiễu Wi-Fi xung quanh làm tỉ lệ mất gói tăng lên 36,67\%--63,33\%. Đáng chú ý, ở mốc 30,0~m có vật cản, độ trễ ACK trung bình (96,12~ms) thấp hơn mốc 21,3~m (916,20~ms) và 28,8~m (679,10~ms) là do ở mốc 30,0~m chỉ có 8 gói thành công ngay lần gửi đầu tiên (không có gói retry thành công sau ngưỡng timeout $\sim$5~s kéo trung bình lên). Ngoài ra, ở cự ly biên, mạch \textbf{YoloUNO} vẫn có thể gửi telemetry ở tầm 35~m dù không ổn định, trong khi \textbf{ESP32 DevKit V1} phát lệnh chiều xuống vượt quá 30~m hầu như không kích hoạt được quạt trên \texttt{grain-01}.
     \item \textbf{Dao động thời gian suy luận Edge AI:} Thời gian suy luận trung bình đạt 41,62~ms khi chạy liên tục $N=50$ lần ở trạng thái ổn định, nhưng xuất hiện đỉnh 81,61~ms và mức trung bình 66,60~ms ở 5 mẫu \texttt{--dry-run} đầu tiên do hiệu ứng khởi tạo bộ nhớ đệm (\textit{cold-start}) khi vừa nạp mô hình \texttt{.pkl} và chi phí điều phối đa luồng của \texttt{scikit-learn}.
-    \item \textbf{Vấn đề nhiễu luồng Serial và trùng gói tin đã khắc phục:} Ở giai đoạn đầu tích hợp, thông điệp log debug của ESP32 trộn lẫn với JSON Lines gây lỗi parser phía Python, và việc bật retry trên ESP-NOW có thể tạo gói trùng. Nhóm đã khắc phục triệt để bằng cách tách biệt hoàn toàn kênh log debug khỏi luồng JSON Serial, đóng gói struct nhị phân tránh padding (\texttt{\_\_attribute\_\_((packed))}) và kiểm tra \texttt{sequence} khử trùng lặp tại tầng Gateway (đạt 0 gói trùng và 0 gói JSON lỗi trên 240 gói đo kiểm).
+    \item \textbf{Vấn đề nhiễu luồng Serial, trùng gói tin và độ ổn định OTA đã ghi nhận/khắc phục:} Ở giai đoạn đầu tích hợp, thông điệp log debug của ESP32 trộn lẫn với JSON Lines gây lỗi parser phía Python, và việc bật retry trên ESP-NOW có thể tạo gói trùng. Nhóm đã khắc phục triệt để bằng cách tách biệt hoàn toàn kênh log debug khỏi luồng JSON Serial, đóng gói struct nhị phân tránh padding (\texttt{\_\_attribute\_\_((packed))}) và kiểm tra \texttt{sequence} khử trùng lặp tại tầng Gateway (đạt 0 gói trùng và 0 gói JSON lỗi trên 240 gói đo kiểm). Đối với nạp OTA đa chặng, do truyền tuần tự hơn 3.750 mảnh theo cơ chế \textit{Stop-and-Wait}, 1/30 lần thử (lần thứ 19) bị ngắt kết nối tại tiến độ 66,06\%, đây cũng là cơ sở cho hướng nâng cấp lên giao thức cửa sổ trượt (\textit{Sliding Window}) ở Chương~5.
 \end{itemize}

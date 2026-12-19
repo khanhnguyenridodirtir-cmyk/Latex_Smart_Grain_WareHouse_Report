@@ -2,7 +2,7 @@
 \label{chap:gioi-thieu}
 \section{Phát biểu vấn đề}
 \label{sec:phat-bieu-van-e}
-Trong nông nghiệp và chuỗi cung ứng lương thực, nhu cầu bảo quản dài ngày các loại hạt rời như lúa, thóc, ngô và lúa mì ngày càng lớn nhằm đảm bảo chất lượng và hạn chế thất thoát sau thu hoạch. Theo báo cáo tổng hợp của Ngân hàng Thế giới (World Bank) dựa trên hệ thống APHLIS, tổn thất vật lý đối với ngũ cốc trước khâu chế biến thường dao động ở mức \textbf{10\%--20\%}, chủ yếu do điều kiện lưu trữ chưa đạt chuẩn và kiểm soát độ ẩm kém khiến hạt bị hư hỏng bởi nấm mốc, vi sinh vật, côn trùng cũng như nguy cơ nhiễm độc tố nấm mốc (\textit{mycotoxins}) \cite{morgan2011missing}. Đối với mô hình kho \textbf{silo} chứa khối lượng hạt lớn và kín, dù kết cấu silo giúp ngăn côn trùng và nấm mốc xâm nhập từ bên ngoài, hiệu quả bảo quản dài ngày vẫn phụ thuộc rất lớn vào việc theo dõi và kiểm soát môi trường bên trong để tránh hiện tượng tự phát nhiệt cục bộ (\textit{hot-spot}) hoặc tích tụ ẩm \cite{morgan2011missing}.
+Trong nông nghiệp và chuỗi cung ứng lương thực, nhu cầu bảo quản dài ngày các loại hạt rời như lúa, thóc, ngô và lúa mì ngày càng lớn nhằm đảm bảo chất lượng và hạn chế thất thoát sau thu hoạch \cite{fao_postharvest}. Theo báo cáo tổng hợp của Ngân hàng Thế giới (World Bank) dựa trên hệ thống APHLIS, tổn thất vật lý đối với ngũ cốc trước khâu chế biến thường dao động ở mức \textbf{10\%--20\%}, chủ yếu do điều kiện lưu trữ chưa đạt chuẩn và kiểm soát độ ẩm kém khiến hạt bị hư hỏng bởi nấm mốc, vi sinh vật, côn trùng cũng như nguy cơ nhiễm độc tố nấm mốc (\textit{mycotoxins}) \cite{morgan2011missing}. Đối với mô hình kho \textbf{silo} chứa khối lượng hạt lớn và kín, dù kết cấu silo giúp ngăn côn trùng và nấm mốc xâm nhập từ bên ngoài, hiệu quả bảo quản dài ngày vẫn phụ thuộc rất lớn vào việc theo dõi và kiểm soát môi trường bên trong để tránh hiện tượng tự phát nhiệt cục bộ (\textit{hot-spot}) hoặc tích tụ ẩm \cite{morgan2011missing}.
 
 Tuy nhiên, việc vận hành và giám sát kho silo theo cách thủ công hoặc bằng các hệ thống đơn lẻ truyền thống thường gặp các hạn chế sau:
 \begin{itemize}[leftmargin=*,nosep]
@@ -69,7 +69,7 @@ Silo công nghiệp thương mại & Cáp treo / PLC công nghiệp & Có (chủ
 \hline
 Không dây cục bộ / IoT Wi-Fi & 433~MHz cục bộ hoặc Wi-Fi Cloud & Thường thiếu ngoài kho & Không / hạn chế & Không & Chi phí hợp lý; thiếu Cloud/OTA hoặc phụ thuộc Internet \\
 \hline
-\textbf{Hệ thống đề xuất (Smart Warehouse)} & \textbf{ESP-NOW $\rightarrow$ PC Gateway $\rightarrow$ CoreIOT} & \textbf{Có đủ 3 điểm đo} & \textbf{Có (store-and-forward)} & \textbf{Có (tại biên)} & \textbf{Chi phí hợp lý; mở, hỗ trợ OTA} \\
+\textbf{Hệ thống đề xuất (Smart Warehouse)} & \textbf{ESP-NOW $\rightarrow$ PC Gateway $\rightarrow$ CoreIOT} & \textbf{Có đủ 3 điểm đo} & \textbf{Có (lưu đệm SQLite tại biên)} & \textbf{Có (tại biên)} & \textbf{Chi phí hợp lý; mở, hỗ trợ OTA} \\
 \hline
 \end{tabularx}
 \end{table}
@@ -85,9 +85,10 @@ Cụ thể, hệ thống hướng tới các mục tiêu kỹ thuật sau:
 \begin{itemize}[leftmargin=*,nosep]
     \item \textbf{Giám sát đa điểm theo thời gian thực:} Thu thập đồng bộ thông số môi trường trong kho, nhiệt độ khối lương thực (\texttt{grain-01}) và điều kiện ngoài kho (\texttt{outdoor-01}) theo chu kỳ cấu hình.
     \item \textbf{Truyền thông không dây tiết kiệm chi phí hạ tầng:} Sử dụng giao thức \textbf{ESP-NOW} giữa các node cảm biến và ESP32 Gateway thay vì phủ sóng Wi-Fi cho toàn bộ khu vực kho rộng hoặc vùng nông thôn thiếu hạ tầng mạng, đảm bảo truyền dữ liệu tin cậy kèm cơ chế lọc trùng và xác nhận lệnh.
-    \item \textbf{Xử lý thông minh tại biên và hoạt động khi mất Internet:} Triển khai \texttt{PC\_GateWay} thực hiện lưu đệm cục bộ (\textit{store-and-forward}) khi rớt mạng và chạy mô hình \textit{Edge AI} để đánh giá rủi ro bảo quản, tự động đề xuất hoặc kích hoạt quạt thông gió tại chỗ.
+    \item \textbf{Xử lý thông minh tại biên và hoạt động khi mất Internet:} Triển khai \texttt{PC\_GateWay} thực hiện lưu đệm cục bộ vào SQLite (\texttt{granary.db}) chống mất dữ liệu tại biên khi rớt mạng (tự động khôi phục kết nối MQTT khi có mạng trở lại) và chạy mô hình \textit{Edge AI} để đánh giá rủi ro bảo quản, tự động đề xuất hoặc kích hoạt quạt thông gió tại chỗ.
     \item \textbf{Quản lý tập trung và cập nhật OTA từ xa:} Đồng bộ telemetry, cảnh báo và điều khiển RPC qua nền tảng \textbf{CoreIOT}; đồng thời hiện thực cơ chế cập nhật firmware \textbf{OTA} qua nhiều chặng (\textit{CoreIOT $\rightarrow$ PC\_GateWay $\rightarrow$ EspNow\_node $\rightarrow$ Node}) ngay cả khi các node cảm biến không kết nối Wi-Fi trực tiếp.
     \item \textbf{Thiết kế theo hướng mô-đun và dễ mở rộng:} Chuẩn hóa giao thức bản tin (JSON Lines, hợp đồng lệnh trừu tượng) để sẵn sàng bổ sung thêm node cảm biến hoặc tách riêng node chấp hành ở các phiên bản triển khai lớn hơn.
+    \item \textbf{Các chỉ tiêu kỹ thuật định lượng (KPI) cần đạt để kiểm chứng ở Chương~4:} Tỉ lệ mất gói ESP-NOW $< 2\%$ trong phạm vi gần ($\le 15\text{ m}$ không vật cản); độ trễ truyền telemetry lên CoreIoT $< 2000\text{ ms}$; độ trễ điều khiển RPC xuống quạt $< 1500\text{ ms}$; độ chính xác mô hình Edge AI $> 90\%$ với thời gian suy luận trung bình $< 50\text{ ms}$; tỉ lệ lưu đệm dữ liệu tại biên khi mất mạng đạt $100\%$; và thời gian nạp firmware OTA đa chặng $< 300\text{ s}$.
 \end{itemize}
 
 \section{Đề xuất tính năng hệ thống}
@@ -111,7 +112,7 @@ F02 & Thu thập nhiệt độ và độ ẩm môi trường bên ngoài kho là
 \hline
 F03 & Truyền dữ liệu không dây qua ESP-NOW về ESP32 Gateway, chuyển tiếp JSON Lines qua USB Serial (115200 baud) kèm cơ chế lọc trùng sequence và ACK/retry. & \texttt{EspNow\_node} & Bắt buộc \\
 \hline
-F04 & Xác thực, chuẩn hóa dữ liệu tại PC Gateway; lưu đệm cục bộ (store-and-forward) khi mất mạng và gửi bù khi có mạng trở lại. & \texttt{PC\_GateWay} & Bắt buộc \\
+F04 & Xác thực, chuẩn hóa dữ liệu tại PC Gateway; lưu đệm cục bộ (SQLite) chống mất dữ liệu tại biên khi mất mạng và tự động kết nối lại CoreIoT khi có mạng. & \texttt{PC\_GateWay} & Bắt buộc \\
 \hline
 F05 & Suy luận Edge AI / luật thông minh đánh giá rủi ro ẩm mốc, tự phát nhiệt và tự động đề xuất/kích hoạt lệnh quạt. & \texttt{PC\_GateWay} & Bắt buộc \\
 \hline
@@ -143,7 +144,7 @@ Trong khuôn khổ đồ án môn học, hệ thống được xây dựng và k
 
 Ngoài Chương~1 giới thiệu tổng quan bài toán, các chương tiếp theo của báo cáo được tổ chức như sau:
 \begin{itemize}[leftmargin=*,nosep]
-    \item \textbf{Chương 2 -- Phân tích hệ thống:} Trình bày kiến trúc tổng thể 5 thành phần, phân rã chức năng, thiết kế giao thức truyền thông đa chặng và bảng ánh xạ từ tính năng \texttt{F01--F09} sang các yếu tố công nghệ.
+    \item \textbf{Chương 2 -- Phân tích hệ thống:} Trình bày kiến trúc tổng thể 5 thành phần, phân rã chức năng, thiết kế giao thức truyền thông đa chặng và bảng ánh xạ từ tính năng \texttt{F01--F10} sang các yếu tố công nghệ.
     \item \textbf{Chương 3 -- Hiện thực hệ thống:} Mô tả chi tiết quá trình triển khai phần cứng và firmware cho các node ESP32, phần mềm \texttt{PC\_GateWay} cùng mô hình Edge AI, và cấu hình nền tảng CoreIOT (Dashboard, RuleChain, OTA).
     \item \textbf{Chương 4 -- Đo đạc và thử nghiệm:} Thiết lập các kịch bản kiểm thử truyền thông ESP-NOW, cơ chế lưu đệm khi mất Internet, đánh giá độ chính xác mô hình Edge AI và phân tích kết quả đo thực tế.
     \item \textbf{Chương 5 -- Kết luận và hướng mở rộng:} Tổng kết kết quả đạt được đối chiếu với tập tính năng đề xuất, nhìn nhận các hạn chế còn tồn tại và đề xuất hướng phát triển trong tương lai.

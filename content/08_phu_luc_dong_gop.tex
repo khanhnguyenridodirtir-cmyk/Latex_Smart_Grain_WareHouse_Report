@@ -6,24 +6,26 @@ Phụ lục này tổng hợp chi tiết phần việc kỹ thuật, tỉ lệ �
 \section{Bảng phân công công việc và tỉ lệ đóng góp}
 \label{sec:bang-phan-cong-cong-viec}
 
-\begin{table}[H]
-\centering
-\small
-\renewcommand{\arraystretch}{1.3}
-\caption{Phân công công việc và tỉ lệ đóng góp của các thành viên}
-\label{tab:phan-cong-dong-gop}
-\begin{tabularx}{\textwidth}{|C{0.8cm}|P{2.8cm}|C{1.5cm}|L|C{1.6cm}|}
+{\small
+\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\textwidth}{|C{0.7cm}|P{2.5cm}|C{1.4cm}|L|C{1.4cm}|}
+\caption{Phân công công việc và tỉ lệ đóng góp của các thành viên} \label{tab:phan-cong-dong-gop} \\
 \hline
 \textbf{STT} & \textbf{Họ và tên} & \textbf{MSSV} & \textbf{Công việc phụ trách chính} & \textbf{Đóng góp} \\
 \hline
-1 & Nguyễn Duy Khánh & 2411516 & \textbf{PC\_GateWay \& Edge AI:} Thiết kế và hiện thực ứng dụng \texttt{PC\_GateWay} (\texttt{T08}): giao tiếp \texttt{SerialPC} (JSON Lines 115200~baud), \texttt{Pipeline} chuẩn hóa/lọc trùng, lưu đệm ngoại tuyến SQLite (\texttt{granary.db}), trọng tài \texttt{DataflowTraffic} (\texttt{AUTO}/\texttt{MANUAL}), \texttt{HealthMonitor} và \texttt{OTAManager} (Stop-and-Wait 192~byte/chunk). Xây dựng và huấn luyện mô hình Edge AI Random Forest (\texttt{mold\_classifier.pkl}, \texttt{ssl\_regressor.pkl}), tính toán EMC/AH và lớp bảo vệ quá nhiệt (\texttt{T09}). Phối hợp thiết kế khối \texttt{cloud/} đồng bộ Gateway lên CoreIoT (\texttt{T15}). & 33,34\% \\
+\endfirsthead
+\hline
+\textbf{STT} & \textbf{Họ và tên} & \textbf{MSSV} & \textbf{Công việc phụ trách chính} & \textbf{Đóng góp} \\
+\hline
+\endhead
+1 & Nguyễn Duy Khánh & 2411516 & \textbf{PC\_GateWay \& Edge AI:} Thiết kế và hiện thực ứng dụng \texttt{PC\_GateWay} (\texttt{T08}): giao tiếp \texttt{SerialPC} (JSON Lines 115200~baud), \texttt{Pipeline} chuẩn hóa/lọc trùng, lưu đệm ngoại tuyến SQLite (\texttt{granary.db}), trọng tài \texttt{DataflowTraffic} (\texttt{AUTO}/\texttt{MANUAL}), \texttt{HealthMonitor} và \texttt{OTAManager} (Stop-and-Wait 180--192~byte/chunk). Xây dựng và huấn luyện mô hình Edge AI Random Forest (\texttt{mold\_classifier.pkl}, \texttt{ssl\_regressor.pkl}), tính toán EMC/AH và lớp bảo vệ quá nhiệt (\texttt{T09}). Phối hợp thiết kế khối \texttt{cloud/} đồng bộ Gateway lên CoreIoT (\texttt{T15}). & 33,34\% \\
 \hline
 2 & Phan Quốc Huy & 2411250 & \textbf{Phần cứng, Node cảm biến \& ESP-NOW:} Thiết kế mạch và hiện thực firmware cho \texttt{grain\_node} (YoloUNO ESP32-S3, DHT20, DS18B20, MQ-135, quạt DC/Relay), \texttt{outdoor\_node} (YoloUNO ESP32-S3, cảm biến ODR1 qua Modbus RS485 -- \texttt{T02}) và \texttt{EspNow\_node} (ESP32 DevKit V1). Xây dựng thư viện \texttt{GatewayLink} (giao tiếp không dây ESP-NOW -- \texttt{T06}, khung nhị phân, lọc trùng \texttt{sequence}, \texttt{CommandAck}/retry) và \texttt{OtaUpdater} (nhận mảnh và nạp Flash OTA phía node -- \texttt{T14}). Thực hiện đo đạc truyền tin và ACK theo khoảng cách. & 33,33\% \\
 \hline
 3 & Trương Đình Huấn & 2411160 & \textbf{CoreIoT, Dashboard \& Lắp đặt mô hình:} Cấu hình nền tảng CoreIoT gồm Device Profile, Template, Dashboard giám sát--điều khiển từ xa (\texttt{T11}), RuleChain thông minh (\texttt{T12}), cảnh báo Alarm/Notification (\texttt{T13}) và bảng điều khiển phát hành OTA (\texttt{T14}). Thiết kế giao diện Local Web Dashboard (FastAPI + WebSocket -- \texttt{T10}, \texttt{N06}) và đồng bộ hai chiều với CoreIoT (\texttt{T15}). Lắp đặt mô hình nhà kho lương thực thực tế và phối hợp với thành viên \texttt{PC\_GateWay} thiết kế phần cloud cho \texttt{PC\_GateWay}. & 33,33\% \\
 \hline
-\end{tabularx}
-\end{table}
+\end{xltabular}
+}
 
 \section{Phân công soạn thảo các chương mục báo cáo}
 \label{sec:phan-cong-soan-thao}

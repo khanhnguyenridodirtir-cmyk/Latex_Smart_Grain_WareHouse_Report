@@ -7,7 +7,8 @@ Nội dung chương này được đồng bộ trực tiếp từ kho mã nguồ
 \section{Đường dẫn và cấu trúc thư mục}
 \label{sec:duong-dan-va-cau-truc-thu-muc}
 
-Kho mã nguồn chính thức trên GitHub: \url{https://github.com/khanhnguyenridodirtir-cmyk/Smart_WareHouse}
+Kho mã nguồn chính thức trên GitHub:\\
+\url{https://github.com/khanhnguyenridodirtir-cmyk/Smart_WareHouse}
 
 \begin{lstlisting}[language=bash,caption={Cấu trúc thư mục thực tế của kho mã nguồn Smart\_WareHouse}]
 Smart_WareHouse/
@@ -99,3 +100,5 @@ python tests/test_ota_virtual.py
     \item Chạy lệnh \texttt{python -m app.main} trong thư mục \texttt{src/PC\_GateWay}. Quan sát terminal xác nhận đã mở cổng Serial 115200~baud, nạp mô hình AI thành công và kết nối MQTT tới \texttt{app.coreiot.io}.
     \item Mở trình duyệt truy cập \url{http://127.0.0.1:8000} để giám sát Local Web Dashboard, đồng thời mở Dashboard trên CoreIoT để theo dõi dữ liệu đồng bộ hai chiều, cảnh báo RuleChain và điều khiển quạt/nạp OTA từ xa.
 \end{enumerate}
+
+\noindent\textbf{Phương án dự phòng bằng Docker (khi gặp lỗi môi trường):} Trong trường hợp không thể cài đặt hoặc khởi chạy trực tiếp \texttt{PC\_GateWay} trên máy do xung đột phiên bản Python/thư viện, người dùng có thể chuyển sang nhánh \texttt{docker} trên kho mã nguồn GitHub (\texttt{git checkout docker}) và thực hiện khởi chạy theo hướng dẫn chi tiết đính kèm ngay trong nhánh đó.

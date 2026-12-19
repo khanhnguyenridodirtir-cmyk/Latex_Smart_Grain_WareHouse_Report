@@ -1,10 +1,47 @@
 \chapter{KHAI BÁO AI VÀ TÀI LIỆU BỔ SUNG}
+\label{app:khai-bao-ai-va-bo-sung}
 
 \section{Khai báo phạm vi sử dụng công cụ AI}
-\writeguide{
-Theo quy định của giảng viên, nhóm cần khai báo trung thực phạm vi sử dụng công cụ AI hỗ trợ trong quá trình lập trình, thiết kế kiến trúc và soạn thảo báo cáo; đồng thời mỗi thành viên phải hiểu và giải thích được phần việc mình phụ trách khi vấn đáp.
-}
-\todo{Ghi rõ phạm vi sử dụng công cụ AI của nhóm}
+\label{sec:khai-bao-pham-vi-su-dung-ai}
 
-\section{Bảng dữ liệu và cấu hình bổ sung}
-\todo{Đính kèm cấu trúc gói tin nhị phân ESP-NOW đầy đủ, danh sách file export JSON hoặc bảng số liệu đo chi tiết nếu cần.}
+Theo đúng quy định liêm chính học thuật của môn học, nhóm khai báo minh bạch phạm vi sử dụng các công cụ trí tuệ nhân tạo hỗ trợ trong quá trình nghiên cứu, phát triển và hoàn thiện báo cáo Bài tập lớn:
+
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{Chỉnh sửa văn phong và trình bày báo cáo:} Hỗ trợ rà soát, chuẩn hóa văn phong khoa học tiếng Việt, định dạng bảng biểu, cấu trúc LaTeX và đồng bộ số liệu xuyên suốt giữa các chương.
+    \item \textbf{Tham vấn ý tưởng thiết kế và tổ chức mã nguồn:} Gợi ý phương án thiết kế cơ chế nạp firmware OTA từ xa qua giao thức ESP-NOW cho các nút không kết nối Wi-Fi (cắt tệp \texttt{.bin} thành từng mảnh và truyền liên tục theo \textit{Stop-and-Wait}), cũng như tư vấn mô hình phân chia thư mục và tách lớp trách nhiệm chuyên nghiệp trong dự án (\texttt{processing/}, \texttt{core/}, \texttt{ai/}, \texttt{cloud/}, \texttt{dashboard/}, \texttt{ota/}, \texttt{storage/}).
+    \item \textbf{Hỗ trợ xây dựng giao diện Dashboard tại biên:} Hỗ trợ viết và tinh chỉnh mã giao diện frontend bằng \textbf{JavaScript, HTML và CSS} cho trang Local Web Dashboard trên \texttt{PC\_GateWay} (hiển thị biểu đồ thời gian thực qua WebSocket và bảng điều khiển tại chỗ).
+    \item \textbf{Vẽ sơ đồ minh họa và tra cứu tài liệu tham khảo:} Hỗ trợ gợi ý bố cục các sơ đồ mạch, sơ đồ khối kiến trúc hệ thống và tìm kiếm, đối chiếu các tài liệu kỹ thuật/khoa học phù hợp với bài toán bảo quản nông sản (ASAE/IRRI, Espressif ESP-NOW, ThingsBoard/CoreIoT).
+    \item \textbf{Hỗ trợ phân tích và gỡ lỗi (\textit{debug}):} Tham vấn nguyên nhân và cách xử lý các lỗi kỹ thuật phát sinh trong quá trình tích hợp, tiêu biểu như hiện tượng tỉ lệ nhỏ các phiên nạp OTA qua ESP-NOW bị dừng giữa chừng do timeout phản hồi \texttt{command\_ack} hoặc nhiễu luồng UART Serial.
+\end{itemize}
+
+\noindent\textbf{Cam kết của nhóm:} Toàn bộ kiến trúc phần cứng, lắp đặt mô hình thực tế, kịch bản đo đạc, tập dữ liệu thực nghiệm, kiểm chứng vận hành hệ thống và nội dung giải trình chuyên môn đều do các thành viên trực tiếp thực hiện, kiểm thử và nắm vững để chịu trách nhiệm trong buổi vấn đáp.
+
+\section{Danh mục tệp cấu hình và dữ liệu bổ sung}
+\label{sec:danh-muc-tep-cau-hinh-bo-sung}
+
+Các tệp cấu hình triển khai và bộ dữ liệu đo kiểm chi tiết được lưu trữ đầy đủ trên kho mã nguồn GitHub của nhóm (Bảng~\ref{tab:danh-muc-bo-sung}).
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\caption{Danh mục tệp cấu hình, giao thức và dữ liệu đo kiểm bổ sung}
+\label{tab:danh-muc-bo-sung}
+\begin{tabularx}{\textwidth}{|P{5.8cm}|L|}
+\hline
+\textbf{Đường dẫn tệp} & \textbf{Nội dung và vai trò} \\
+\hline
+\path{include/protocol.h} & Khai báo đầy đủ 7 cấu trúc gói tin nhị phân ESP-NOW đóng gói khít 1~byte (\texttt{\_\_attribute\_\_((packed))}) và mã kiểm tra toàn vẹn. \\
+\hline
+\path{src/PC_GateWay/.env.example} & Tệp mẫu các biến môi trường kết nối CoreIoT MQTT Gateway API và thông số cổng COM Serial. \\
+\hline
+\path{src/CoreIoT/exports/device_profiles/} & Các tệp JSON định nghĩa Device Profile cho \texttt{grain\_node.json}, \texttt{outdoor\_node.json} và \texttt{pc\_gateway.json}. \\
+\hline
+\path{src/CoreIoT/exports/rulechains/} & Tệp cấu hình RuleChain thông minh (\texttt{grain\_warehouse\_alerts.json}). \\
+\hline
+\path{src/CoreIoT/exports/dashboards/} & Hai tệp JSON Dashboard trên CoreIoT (\texttt{smart\_grain\_warehouse.json} và \texttt{ota\_firmware\_panel.json}). \\
+\hline
+\path{document/test_Datasheet/} & Hai bảng tính Excel lưu đầy đủ dữ liệu đo thô của 240 gói truyền tin, 150 lượt ACK và 30 lần nạp OTA thực tế. \\
+\hline
+\end{tabularx}
+\end{table}

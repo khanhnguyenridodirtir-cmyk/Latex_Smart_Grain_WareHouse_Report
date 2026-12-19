@@ -23,6 +23,7 @@ Phần mềm \texttt{PC\_GateWay} được tổ chức theo kiến trúc mô-đu
 \begin{itemize}[leftmargin=*,nosep]
     \item \textbf{\texttt{ai/}:} Gồm \texttt{feature\_extractor.py} (tính độ ẩm cân bằng EMC, điểm sương, độ ẩm tuyệt đối và trích xuất vector đặc trưng), \texttt{predictor.py} (nạp mô hình \texttt{mold\_classifier.pkl}, \texttt{ssl\_regressor.pkl} để suy luận nguy cơ nấm mốc và số ngày bảo quản an toàn), \texttt{controller.py} (kết hợp luật bảo vệ an toàn để ra quyết định bật/tắt quạt) và \texttt{state\_cache.py} (lưu trạng thái tức thời của các node và chế độ giả lập AI).
     \item \textbf{\texttt{ota/}:} Gồm \texttt{ota\_manager.py} quản lý quy trình nạp firmware \texttt{.bin} không chặn (từ file cục bộ, URL hoặc base64), phân mảnh gói tin (192~byte/chunk) và truyền theo cơ chế \textit{Stop-and-Wait} qua Serial xuống ESP32 Gateway.
+    \item \textbf{\texttt{ota/}:} Gồm \texttt{ota\_manager.py} quản lý quy trình nạp firmware \texttt{.bin} không chặn (từ file cục bộ, URL hoặc base64), phân mảnh gói tin (180--192~byte/chunk) và truyền theo cơ chế \textit{Stop-and-Wait} qua Serial xuống ESP32 Gateway.
 \end{itemize}
 
 \subsubsection*{4. Nhóm Giao diện cục bộ và Đồng bộ Đám mây}
@@ -53,6 +54,7 @@ Phần mềm \texttt{PC\_GateWay} được tổ chức theo kiến trúc mô-đu
     \item \textbf{Nguồn phát lệnh và phân quyền (\texttt{DataflowTraffic}):} Lệnh điều khiển quạt có thể xuất phát từ \texttt{AIController} (khi ở chế độ \texttt{AUTO}), thao tác trên Local Web (\texttt{Dashboard\_CUC}) hoặc lệnh RPC từ đám mây (\texttt{CoreIoT\_CUC}). Khi người dùng can thiệp thủ công, \texttt{DataflowTraffic} chuyển hệ thống sang chế độ \texttt{MANUAL} kèm bộ đếm ngược và tự động trả về \texttt{AUTO} khi hết thời gian giữ.
     \item \textbf{Điều phối và đảm bảo tin cậy (\texttt{CommandManager}):} Các lệnh hợp lệ được ghi nhật ký vào SQLite (\texttt{CommandRepository}), chuyển qua \texttt{SerialPC} xuống \texttt{EspNow\_node}, đồng thời theo dõi phản hồi \texttt{CommandAck} từ luồng lên để tự động gửi lại (\textit{retry}) nếu quá thời gian chờ.
     \item \textbf{Luồng nạp firmware (\texttt{OTAManager}):} Đọc tệp \texttt{.bin}, phân mảnh 192~byte/chunk và phát lần lượt theo cơ chế \textit{Stop-and-Wait} qua \texttt{SerialPC}, đồng thời cập nhật tiến độ (\texttt{ota\_progress}, \texttt{ota\_state}) lên cả Local Dashboard và CoreIoT.
+    \item \textbf{Luồng nạp firmware (\texttt{OTAManager}):} Đọc tệp \texttt{.bin}, phân mảnh 180--192~byte/chunk và phát lần lượt theo cơ chế \textit{Stop-and-Wait} qua \texttt{SerialPC}, đồng thời cập nhật tiến độ (\texttt{ota\_progress}, \texttt{ota\_state}) lên cả Local Dashboard và CoreIoT.
 \end{enumerate}
 
 \vspace{0.35cm}

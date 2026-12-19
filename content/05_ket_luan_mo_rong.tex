@@ -1,4 +1,5 @@
 \chapter{KẾT LUẬN VÀ HƯỚNG MỞ RỘNG}
+\label{chap:ket-luan-va-huong-mo-rong}
 
 \section{Kết quả đạt được}
 \label{sec:ket-qua-dat-duoc}
@@ -15,9 +16,9 @@ Sau quá trình thiết kế, hiện thực phần cứng, xây dựng phần m�
 \hline
 \textbf{Mã} & \textbf{Tính năng} & \textbf{Trạng thái} & \textbf{Ghi chú} \\
 \hline
-F01 & Node trong kho (\texttt{grain\_node}): đo nhiệt độ, độ ẩm không khí, chất lượng không khí, nhiệt độ khối hạt và điều khiển quạt demo. & Hoàn thành & Đọc cảm biến SHT30, MQ135, DS18B20 và điều khiển relay/quạt ổn định. \\
+F01 & Node trong kho (\texttt{grain\_node}): đo nhiệt độ, độ ẩm không khí, chất lượng không khí, nhiệt độ khối hạt và điều khiển quạt demo. & Hoàn thành & Đọc cảm biến DHT20, MQ135, DS18B20 và điều khiển relay/quạt ổn định. \\
 \hline
-F02 & Node ngoài kho (\texttt{outdoor\_node}): đo nhiệt độ, độ ẩm môi trường ngoài làm tham chiếu thông gió. & Hoàn thành & Sử dụng cảm biến SHT30 ngoài trời gửi dữ liệu định kỳ. \\
+F02 & Node ngoài kho (\texttt{outdoor\_node}): đo nhiệt độ, độ ẩm môi trường ngoài làm tham chiếu thông gió. & Hoàn thành & Sử dụng cảm biến công nghiệp \texttt{ODR1} giao tiếp Modbus RS485 (\texttt{T02}) gửi dữ liệu định kỳ. \\
 \hline
 F03 & Truyền thông ESP-NOW và chuyển tiếp USB Serial (115200~baud) kèm lọc trùng sequence, ACK/retry. & Hoàn thành & Đóng gói nhị phân kèm \texttt{MAGIC}, \texttt{XOR checksum} và xác nhận gói tin. \\
 \hline
@@ -31,7 +32,7 @@ F07 & Đồng bộ telemetry, thuộc tính thiết bị và phân phối lệnh
 \hline
 F08 & Dashboard giám sát từ xa, RuleChain xử lý ngưỡng và gửi cảnh báo (Notification) trên CoreIoT. & Hoàn thành & Cập nhật trạng thái thiết bị, cảnh báo ngưỡng an toàn trực tuyến. \\
 \hline
-F09 & Cập nhật firmware từ xa (OTA) từ CoreIoT qua \texttt{PC\_GateWay} và \texttt{EspNow\_node} tới node đích. & Hoàn thành & Truyền theo từng khối \texttt{192~byte/chunk} theo cơ chế \textit{Stop-and-Wait}. \\
+F09 & Cập nhật firmware từ xa (OTA) từ CoreIoT qua \texttt{PC\_GateWay} và \texttt{EspNow\_node} tới node đích. & Hoàn thành & Truyền theo từng khối \texttt{180--192~byte/chunk} theo cơ chế \textit{Stop-and-Wait}. \\
 \hline
 F10 & Nâng cấp nhận/chuyển tiếp ESP-NOW theo mô hình \textit{Producer--Consumer}. & Chưa hoàn thành & Dự kiến triển khai bằng FreeRTOS queue khi mở rộng số lượng node. \\
 \hline
@@ -45,11 +46,14 @@ Bên cạnh các kết quả đạt được, hệ thống hiện tại vẫn c�
 \begin{itemize}[leftmargin=*,nosep]
     \item \textbf{Chưa hoàn thành tính năng mở rộng \texttt{F10} (Producer--Consumer trên \texttt{EspNow\_node}):} Hiện tại bộ thu phát trung gian ESP32 DevKit V1 mới xử lý gói tin qua khe đệm đơn và chuyển tiếp tuần tự, chưa hiện thực hoàn chỉnh mô hình hàng đợi đa luồng \textit{Producer--Consumer} để đọc/ghi liên tục khi mở rộng lên số lượng lớn node cảm biến gửi đồng thời.
     \item \textbf{Tốc độ nạp OTA còn hạn chế do cơ chế \textit{Stop-and-Wait}:} Quá trình truyền firmware qua Serial $\rightarrow$ ESP-NOW hiện gửi từng gói nhỏ (\texttt{192~byte/chunk}) và chờ ACK cho mỗi gói, giúp đảm bảo toàn vẹn nhưng làm tổng thời gian cập nhật kéo dài hơn so với cơ chế truyền nhiều gói liên tiếp.
+    \item \textbf{Tốc độ nạp OTA còn hạn chế do cơ chế \textit{Stop-and-Wait}:} Quá trình truyền firmware qua Serial $\rightarrow$ ESP-NOW hiện gửi từng gói nhỏ (\texttt{180--192~byte/chunk}) và chờ ACK cho mỗi gói, giúp đảm bảo toàn vẹn nhưng làm tổng thời gian cập nhật kéo dài hơn so với cơ chế truyền nhiều gói liên tiếp.
+    \item \textbf{Chưa đồng bộ đẩy bù (\textit{backfill}) dữ liệu ngoại tuyến lên CoreIoT:} Hiện tại khi mất Internet, \texttt{PC\_GateWay} lưu đầy đủ các bản ghi phát sinh vào SQLite (\texttt{granary.db}) để không mất lịch sử tại biên và tự kết nối lại MQTT khi có mạng, nhưng chưa có hàng đợi đẩy bù tự động các bản ghi cũ kèm dấu thời gian gốc lên Cloud.
     \item \textbf{Chưa bật mã hóa bảo mật ở tầng ESP-NOW:} Các gói tin nhị phân ESP-NOW hiện mới dừng ở mức kiểm tra định dạng (\texttt{MAGIC}) và \texttt{XOR checksum} để phát hiện lỗi truyền, chưa kích hoạt cơ chế mã hóa khóa (PMK/LMK) của ESP-NOW nên chưa chống được nguy cơ nghe lén hoặc giả mạo gói tin trong môi trường thực tế.
     \item \textbf{Dữ liệu huấn luyện Edge AI là dữ liệu tổng hợp:} Mô hình Random Forest được huấn luyện từ 8.000 mẫu sinh theo công thức vật lý ASAE/IRRI do hạn chế thời gian của đồ án, chưa được hiệu chỉnh trực tiếp trên chuỗi dữ liệu đo dài ngày từ các loại hạt và điều kiện kho thực tế.
     \item \textbf{Giới hạn tầm phủ sóng ESP-NOW:} Khoảng cách truyền của giao thức ESP-NOW khi sử dụng anten tích hợp trên mạch chưa đủ bao phủ các khu nhà kho silo công nghiệp có diện tích lớn hoặc nhiều vách ngăn kim loại.
     \item \textbf{Giới hạn phần cứng demo:} Cơ cấu chấp hành (quạt demo) đang tích hợp chung trên \texttt{grain\_node} thay vì tách thành node độc lập, và các node chưa tối ưu nguồn pin dài hạn.
     \item \textbf{Ánh xạ cứng cặp node (\texttt{grain-01}, \texttt{outdoor-01}) tại tầng Gateway ESP-NOW:} Trong firmware \texttt{EspNowHub}, danh sách thiết bị đích hiện được khai báo cố định chỉ gồm hai peer (\texttt{grainPeer\_}, \texttt{outdoorPeer\_}) và mỗi loại gói tin chỉ có một bộ đệm đơn (\texttt{RxSlot}); tương tự, \texttt{CoreIoT\_CUC} cũng đang đặt danh sách \texttt{tracked\_nodes} mặc định cho hai node này. Do đó, mặc dù \texttt{PC\_GateWay} và Dashboard đã hỗ trợ hiển thị nhiều vùng \texttt{grain-*} động, hệ thống chưa thể tự động mở rộng thêm silo mới (\texttt{grain-02}, \texttt{grain-03}, \dots) theo cơ chế \textit{plug-and-play} mà phải chỉnh sửa lại mã nguồn firmware.
+    \item \textbf{Thiếu chế độ tự kiểm tra và chẩn đoán lỗi từ xa tại các node cảm biến:} Trong quá trình thử nghiệm, khi cần xác định node cảm biến đang gặp lỗi phần cứng hay sai lệch dữ liệu, nhóm vẫn phải thao tác thủ công nạp lại firmware để in các dòng log debug qua cổng Serial. Cách tiếp cận này tốn nhiều công sức và không khả thi về mặt vận hành khi triển khai thực tế với số lượng lớn node nằm rải rác trong các khu nhà kho.
 \end{itemize}
 
 \section{Hướng mở rộng}
@@ -59,8 +63,11 @@ Từ các hạn chế trên, nhóm đề xuất các hướng nâng cấp tiếp
 \begin{itemize}[leftmargin=*,nosep]
     \item \textbf{Hoàn thiện mô hình Producer--Consumer trên ESP32 Gateway (\texttt{F10}):} Sử dụng hàng đợi FreeRTOS (tách tác vụ \textit{Producer} nhận ngắt ESP-NOW và tác vụ \textit{Consumer} đẩy liên tục qua USB Serial) để nâng thông lượng và tránh mất gói khi mở rộng mạng nhiều silo.
     \item \textbf{Nâng cấp giao thức OTA theo cửa sổ trượt (\textit{Sliding Window}) và hỗ trợ nạp đa node:} Cho phép gửi liên tiếp nhiều \texttt{ota\_chunk} trước khi chờ xác nhận theo nhóm (\textit{Selective Repeat / Block ACK}) nhằm rút ngắn đáng kể thời gian nạp firmware; đồng thời mở rộng \texttt{OTAManager} để hỗ trợ hàng đợi nạp tự động theo lô hoặc cập nhật đồng thời cho nhiều node thay vì chỉ khóa một phiên tuần tự (\texttt{is\_busy}) cho từng node.
+    \item \textbf{Cập nhật OTA đa phương thức linh hoạt theo tùy chọn người dùng (Wi-Fi / ESP-NOW):} Bổ sung cơ chế cho phép chủ kho/quản trị viên chủ động lựa chọn kênh truyền nạp firmware ngay trên giao diện điều khiển tùy theo hạ tầng thực tế: chọn nạp tốc độ cao qua \textbf{Wi-Fi} đối với những khu vực kho có sóng Wi-Fi ổn định, hoặc chuyển sang nạp qua \textbf{ESP-NOW} cho các silo nằm xa vùng phủ sóng Wi-Fi.
     \item \textbf{Tăng cường bảo mật truyền thông:} Kích hoạt mã hóa ESP-NOW (thiết lập PMK/LMK giữa Gateway và các node) kết hợp mã hóa TLS/MQTTS cho chặng kết nối từ \texttt{PC\_GateWay} lên CoreIoT.
     \item \textbf{Huấn luyện lại Edge AI trên dữ liệu thực tế:} Thu thập dữ liệu cảm biến dài ngày tại kho hạt thực nghiệm, gán nhãn theo tình trạng mẫu hạt thực tế và huấn luyện lại mô hình (\textit{fine-tune}) cho từng loại nông sản (thóc, ngô, lúa mì).
     \item \textbf{Mở rộng phạm vi phủ sóng và tối ưu phần cứng:} Sử dụng các module hỗ trợ anten ngoài, kết hợp mở rộng mạng \textit{ESP-MESH} hoặc chuyển sang \textbf{LoRa} cho các cụm kho quy mô lớn; đồng thời tách riêng actuator node (sử dụng chung hợp đồng lệnh hiện có) và tối ưu chế độ \textit{Deep Sleep} kết hợp pin năng lượng mặt trời.
     \item \textbf{Cơ chế đăng ký và ánh xạ node động (\textit{Plug-and-Play}):} Thay thế cấu trúc hai peer cố định trên \texttt{EspNowHub} bằng bảng ánh xạ động (\texttt{node\_id} $\leftrightarrow$ địa chỉ MAC) kết hợp cơ chế bản tin đăng ký (\textit{handshake/discovery}) khi node mới gia nhập mạng và đồng bộ cấu hình danh sách node động từ \texttt{PC\_GateWay} lên CoreIoT, giúp mở rộng thêm nhiều silo mà không cần sửa lại firmware Gateway.
+    \item \textbf{Tích hợp chế độ chẩn đoán lỗi từ xa (\textit{Remote Debug / Self-Test Mode}):} Xây dựng chế độ kiểm thử tích hợp sẵn trên node (hoặc kích hoạt thông qua việc nạp bản firmware chẩn đoán qua OTA), cho phép node tự kiểm tra từng cảm biến/ngoại vi và gửi thẳng thông báo trạng thái, mã lỗi chi tiết về màn hình Gateway/Dashboard, giúp phát hiện nhanh thiết bị hư hỏng khi vận hành quy mô lớn mà không cần tháo lắp hay cắm cáp nạp code trực tiếp.
+    \item \textbf{Hoàn thiện cơ chế đẩy bù dữ liệu lịch sử (\textit{Store-and-Forward Backfill}):} Bổ sung cờ đánh dấu trạng thái đồng bộ (\texttt{synced}) trong \texttt{granary.db} để tự động đẩy bù toàn bộ bản ghi ngoại tuyến kèm dấu thời gian gốc (\texttt{ts}) lên CoreIoT ngay sau khi khôi phục kết nối Internet.
 \end{itemize}
